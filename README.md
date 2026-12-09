@@ -8,6 +8,22 @@ Un capteur simulé traverse toute la chaîne :
 
 EPyT-Flow (simulation) → MQTT Mosquitto → PostgreSQL → FastAPI → dashboard Next.js
 
+## Conventions de valeurs
+
+Une seule écriture par valeur, dans tout le projet (simulation, MQTT, base, API, dashboard). On reprend les unités de la simulation : aucune conversion.
+
+| Grandeur (`quantity`) | Unité (`unit`) | Capteurs (`sensor_id`) |
+| --- | --- | --- |
+| `pressure` | `mH2O` (mètres d'eau, = mCE) | `PRES-01` à `PRES-05` |
+| `flow` | `L/s` | `FLOW-01` à `FLOW-05` |
+| `level` | `m` | `LEVEL-01` |
+
+- **Noms :** seul le `sensor_id` circule. Les noms EPANET (`J0`, `P0`) restent dans la simulation. La correspondance est dans `simulation/config/sensors.json`.
+- **Qualité (`quality`) :** `GOOD`, `UNCERTAIN` ou `BAD` (`value` vaut `null` si `BAD`).
+- **Date (`measurement_date`) :** temps simulé, en UTC avec `Z` (ex. `2026-01-05T08:15:00Z`).
+- **`sequence` :** compteur par capteur, +1 par message, repart à 0 à chaque nouvelle `session`.
+- **Jamais :** bar, mbar, m³/h, `pression`, `good`, `J0` dans un message.
+
 ## Organisation
 
 - Les tâches sont des tickets du GitHub Project : https://github.com/users/namluan/projects/1
