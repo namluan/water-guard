@@ -31,6 +31,13 @@ type Measurement = {
 
 type Status = "connexion" | "en direct" | "perte de connexion";
 
+// Classe CSS de l'indicateur de connexion pour chaque état
+const STATUS_CLASS: Record<Status, string> = {
+  connexion: "etat-attente",
+  "en direct": "etat-ok",
+  "perte de connexion": "etat-ko",
+};
+
 /** Heure de mesure lisible (temps simulé, UTC), par exemple « 05/01 08:15 ». */
 function formatDate(iso: string): string {
   const d = new Date(iso);
@@ -54,7 +61,7 @@ export default function LiveDashboard() {
       fetch(`${API_URL}/sensors/${id}/measurements?limit=${MAX_POINTS}`)
         .then((r) => (r.ok ? r.json() : []))
         .then((rows: Measurement[]) =>
-          setData((prev) => ({ ...prev, [id]: rows.reduce(append, prev[id] ?? []) })),
+          setData((prev) => ({ ...prev, [id]: rows.reduce((series, m) => append(series, m), prev[id] ?? []) })),
         )
         .catch(() => setStatus("perte de connexion"));
     }
@@ -95,7 +102,7 @@ export default function LiveDashboard() {
         <nav>
           <span className="actif">Capteurs en direct</span>
         </nav>
-        <div className={`etat etat-${status === "en direct" ? "ok" : status === "connexion" ? "attente" : "ko"}`}>
+        <div className={`etat ${STATUS_CLASS[status]}`}>
           <span className="point" />
           {status === "en direct" && "En direct"}
           {status === "connexion" && "Connexion à l'API…"}
