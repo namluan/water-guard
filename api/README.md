@@ -10,13 +10,22 @@ Prérequis : PostgreSQL démarré (`docker compose up -d` à la racine) et le `.
 cd api
 python -m venv .venv
 .venv\Scripts\activate            # Windows ; sous Linux/Mac : source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.in
 
 python -m scripts.fake_measurements --period 2   # terminal 1 : fausses mesures
 uvicorn app.main:app --reload --port 8000        # terminal 2 : l'API
 ```
 
 Documentation interactive : http://localhost:8000/docs
+
+## Dépendances
+
+- `requirements.in` : les dépendances directes, à modifier à la main.
+- `requirements.txt` : toutes les dépendances avec leur version et leur empreinte figées, utilisé par l'image Docker. Après une modification de `requirements.in`, le régénérer depuis `api/` :
+
+```bash
+docker run --rm -v "$PWD:/w" -w /w python:3.12-slim sh -c "pip install -q pip-tools && pip-compile --generate-hashes --strip-extras --no-header --output-file requirements.txt requirements.in"
+```
 
 ## Routes
 

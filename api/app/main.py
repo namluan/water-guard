@@ -10,6 +10,7 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 from datetime import datetime
+from typing import Annotated
 from uuid import UUID
 
 import asyncpg
@@ -65,30 +66,41 @@ class Broadcaster:
         """Boucle sans fin, lancée au démarrage de l'API.
 
         Retient l'id de la dernière mesure déjà vue, puis à chaque tour récupère les
-        mesures plus récentes et les envoie aux clients selon leur filtre. Un client
-        qui ne répond plus est retiré de la liste.
+        mesures plus récentes et les envoie aux clients selon leur filtre.
         """
         last_id = await pool.fetchval("SELECT coalesce(max(id), 0) FROM measurements")
         while True:
             await asyncio.sleep(POLL_SECONDS)
+            rows = await self._new_rows(pool, last_id)
+            if rows:
+                last_id = rows[-1]["id"]
+                for row in rows:
+                    await self._send(row)
+
+    @staticmethod
+    async def _new_rows(pool: asyncpg.Pool, last_id: int) -> list[asyncpg.Record]:
+        """Mesures arrivées en base après `last_id` ; liste vide si la base ne répond pas."""
+        try:
+            return await pool.fetch(
+                f"SELECT {COLUMNS} FROM measurements WHERE id > $1 ORDER BY id", last_id
+            )
+        except (asyncpg.PostgresError, OSError) as exc:
+            log.warning("Lecture des nouvelles mesures impossible : %s", exc)
+            return []
+
+    async def _send(self, row: asyncpg.Record) -> None:
+        """Envoie une mesure aux clients qui la veulent ; retire ceux qui ne répondent plus."""
+        message = Measurement(**dict(row)).model_dump_json()
+        disconnected = []
+        for ws, wanted in self.clients.items():
+            if wanted is not None and row["sensor_id"] not in wanted:
+                continue
             try:
-                rows = await pool.fetch(
-                    f"SELECT {COLUMNS} FROM measurements WHERE id > $1 ORDER BY id", last_id
-                )
-            except (asyncpg.PostgresError, OSError) as exc:
-                log.warning("Lecture des nouvelles mesures impossible : %s", exc)
-                continue
-            if not rows:
-                continue
-            last_id = rows[-1]["id"]
-            for row in rows:
-                message = Measurement(**dict(row)).model_dump_json()
-                for ws, wanted in list(self.clients.items()):
-                    if wanted is None or row["sensor_id"] in wanted:
-                        try:
-                            await ws.send_text(message)
-                        except Exception:
-                            self.clients.pop(ws, None)
+                await ws.send_text(message)
+            except Exception:
+                disconnected.append(ws)
+        for ws in disconnected:
+            self.clients.pop(ws, None)
 
 
 broadcaster = Broadcaster()
@@ -103,9 +115,11 @@ async def lifespan(app: FastAPI):
     """
     app.state.pool = await asyncpg.create_pool(database_url(), min_size=1, max_size=5)
     task = asyncio.create_task(broadcaster.run(app.state.pool))
-    yield
-    task.cancel()
-    await app.state.pool.close()
+    try:
+        yield
+    finally:
+        task.cancel()
+        await app.state.pool.close()
 
 
 app = FastAPI(
@@ -138,7 +152,6 @@ async def health() -> dict:
 
 @app.get(
     "/sensors",
-    response_model=list[Sensor],
     tags=["Capteurs"],
     summary="Liste des capteurs avec leur dernière valeur",
 )
@@ -167,14 +180,13 @@ async def list_sensors() -> list[Sensor]:
 
 @app.get(
     "/sensors/{sensor_id}/measurements",
-    response_model=list[Measurement],
     tags=["Capteurs"],
     summary="Dernières mesures d'un capteur",
     responses={404: {"description": "Capteur inconnu (pas dans le catalogue du README)"}},
 )
 async def sensor_measurements(
     sensor_id: str,
-    limit: int = Query(100, ge=1, le=2000, description="Nombre de mesures à renvoyer (1 à 2000)"),
+    limit: Annotated[int, Query(ge=1, le=2000, description="Nombre de mesures à renvoyer (1 à 2000)")] = 100,
 ) -> list[Measurement]:
     """Renvoie les `limit` dernières mesures du capteur, de la plus ancienne à la plus récente.
 
