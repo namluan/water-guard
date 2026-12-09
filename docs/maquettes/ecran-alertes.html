@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>WATER-GUARD — Maquette de l'écran d'alertes (WG-30)</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --panel: #ffffff; --line: #dde3e9; --text: #1d2730; --muted: #66727e;
+    --blue: #1f6fb2; --fuite: #c0392b; --rupture: #7d4cc2; --incoh: #c77c0e; --insuf: #6b7682;
+    --haute: #c0392b; --moyenne: #c77c0e; --basse: #2e8b57;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+  .bandeau-maquette { background: #fff4d6; border-bottom: 1px solid #f0d58a; padding: 6px 20px; font-size: 12px; color: #7a5a00; }
+  header { display: flex; align-items: center; gap: 24px; padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 18px; color: var(--blue); }
+  nav a { margin-right: 16px; color: var(--muted); text-decoration: none; padding-bottom: 12px; }
+  nav a.actif { color: var(--text); font-weight: 600; border-bottom: 3px solid var(--blue); }
+  .etat { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .point { width: 10px; height: 10px; border-radius: 50%; background: var(--basse); }
+  main { display: grid; grid-template-columns: 1fr 380px; gap: 16px; padding: 16px 20px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  .panel h2 { margin: 0; font-size: 15px; padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  .compteurs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .compteur { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid; border-radius: 8px; padding: 10px 14px; }
+  .compteur b { display: block; font-size: 24px; }
+  .compteur span { color: var(--muted); font-size: 12px; }
+  .filtres { display: flex; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  .filtre { border: 1px solid var(--line); border-radius: 14px; padding: 3px 10px; font-size: 12px; color: var(--muted); background: #fafbfc; }
+  .filtre.actif { background: var(--blue); color: #fff; border-color: var(--blue); }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+  td { padding: 10px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr.selection td { background: #eef5fc; }
+  tr.selection td:first-child { box-shadow: inset 4px 0 var(--blue); }
+  .cat { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .cat::before { content: ""; width: 10px; height: 10px; border-radius: 2px; background: currentColor; }
+  .fuite { color: var(--fuite); } .rupture { color: var(--rupture); } .incoh { color: var(--incoh); } .insuf { color: var(--insuf); }
+  .grav { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; color: #fff; }
+  .grav.haute { background: var(--haute); } .grav.moyenne { background: var(--moyenne); } .grav.basse { background: var(--basse); } .grav.aucune { background: var(--insuf); }
+  .statut { font-size: 12px; color: var(--muted); }
+  .statut.nouvelle { color: var(--text); font-weight: 600; }
+  code { font-family: Consolas, monospace; font-size: 12.5px; background: #f0f3f6; padding: 1px 5px; border-radius: 4px; }
+  .fiche { padding: 14px 16px; }
+  .fiche dl { display: grid; grid-template-columns: 120px 1fr; gap: 8px 10px; margin: 0 0 14px; }
+  .fiche dt { color: var(--muted); }
+  .fiche dd { margin: 0; }
+  .fiche h3 { font-size: 13px; margin: 14px 0 8px; }
+  .fiche ul { margin: 0; padding-left: 18px; }
+  .fiche li { margin-bottom: 4px; }
+  .actions { display: flex; gap: 8px; margin-top: 14px; }
+  .bouton { border: 1px solid var(--blue); color: var(--blue); background: #fff; border-radius: 6px; padding: 6px 12px; font-size: 13px; }
+  .bouton.principal { background: var(--blue); color: #fff; }
+  svg text { font-family: "Segoe UI", sans-serif; }
+  .legende { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0 16px 14px; font-size: 12px; color: var(--muted); }
+  /* Capture propre : ouvrir la page avec ?capture pour masquer le bandeau */
+  body.capture .bandeau-maquette { display: none; }
+</style>
+</head>
+<body>
+<script>if (location.search.indexOf('capture') !== -1) document.body.classList.add('capture');</script>
+
+<div class="bandeau-maquette">Maquette WG-30 — données fictives, rien n'est branché. Écran visé pour l'exploitant d'astreinte quand la détection sera en place (CU-02, CU-03).</div>
+
+<header>
+  <h1>WATER-GUARD</h1>
+  <nav>
+    <a href="#">Capteurs en direct</a>
+    <a href="#" class="actif">Alertes</a>
+    <a href="#">Réseau</a>
+  </nav>
+  <div class="etat"><span class="point"></span>Données à jour — dernière mesure il y a 4 s</div>
+</header>
+
+<main>
+  <section>
+    <div class="compteurs">
+      <div class="compteur" style="border-left-color: var(--fuite)"><b>1</b><span>Fuite</span></div>
+      <div class="compteur" style="border-left-color: var(--rupture)"><b>1</b><span>Rupture de communication</span></div>
+      <div class="compteur" style="border-left-color: var(--incoh)"><b>1</b><span>Mesure incohérente</span></div>
+      <div class="compteur" style="border-left-color: var(--insuf)"><b>1</b><span>Observation insuffisante</span></div>
+    </div>
+
+    <div class="panel">
+      <h2>Alertes <span class="statut">Temps simulé (UTC) — 05/01/2026</span></h2>
+      <div class="filtres">
+        <span class="filtre actif">Toutes</span>
+        <span class="filtre">Nouvelles</span>
+        <span class="filtre">Prises en charge</span>
+        <span class="filtre">Clôturées</span>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Heure</th><th>Catégorie</th><th>Capteurs concernés</th><th>Gravité</th><th>Statut</th></tr>
+        </thead>
+        <tbody>
+          <tr class="selection">
+            <td>08:15</td>
+            <td><span class="cat fuite">Fuite</span></td>
+            <td><code>FLOW-01</code> <code>FLOW-02</code> <code>PRES-02</code> <code>PRES-03</code></td>
+            <td><span class="grav haute">Haute</span></td>
+            <td><span class="statut nouvelle">● Nouvelle</span></td>
+          </tr>
+          <tr>
+            <td>07:40</td>
+            <td><span class="cat rupture">Rupture de communication</span></td>
+            <td><code>PRES-04</code> <code>PRES-05</code> <code>FLOW-05</code></td>
+            <td><span class="grav moyenne">Moyenne</span></td>
+            <td><span class="statut">Prise en charge</span></td>
+          </tr>
+          <tr>
+            <td>06:55</td>
+            <td><span class="cat incoh">Mesure incohérente</span></td>
+            <td><code>PRES-01</code></td>
+            <td><span class="grav basse">Basse</span></td>
+            <td><span class="statut">Prise en charge</span></td>
+          </tr>
+          <tr>
+            <td>06:10</td>
+            <td><span class="cat insuf">Observation insuffisante</span></td>
+            <td><code>FLOW-03</code></td>
+            <td><span class="grav aucune">À vérifier</span></td>
+            <td><span class="statut">Clôturée</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <h2>Fiche d'alerte <span class="grav haute">Haute</span></h2>
+    <div class="fiche">
+      <dl>
+        <dt>Événement</dt><dd>Hausse du débit vers la branche gauche, demande inchangée</dd>
+        <dt>Catégorie</dt><dd><span class="cat fuite">Fuite</span></dd>
+        <dt>Détectée à</dt><dd>08:15 UTC (date de mesure)</dd>
+      </dl>
+
+      <h3>Indices</h3>
+      <ul>
+        <li><code>FLOW-02</code> passe de 5,0 à 9,0 L/s et <code>FLOW-01</code> de 10,0 à 14,0 L/s : 4 L/s de plus, alors que la demande n'a pas changé</li>
+        <li><code>PRES-02</code> (37,6 → 37,1 mH2O) et <code>PRES-03</code> (34,1 → 33,6 mH2O) baissent légèrement</li>
+        <li>Branche droite inchangée (<code>FLOW-04</code> à 5,0 L/s) : la fuite est sur la branche gauche</li>
+        <li>Tous les capteurs publient toujours : ce n'est pas une coupure</li>
+      </ul>
+
+      <h3>Où sur le réseau</h3>
+      <svg viewBox="0 0 340 210" width="100%" role="img" aria-label="Schéma du réseau : réservoir en haut, branche gauche en alerte, branche droite normale">
+        <line x1="170" y1="30" x2="170" y2="80" stroke="#9aa6b2" stroke-width="5"/>
+        <line x1="170" y1="80" x2="90" y2="130" stroke="#c0392b" stroke-width="5"/>
+        <line x1="90" y1="130" x2="90" y2="185" stroke="#c0392b" stroke-width="5"/>
+        <line x1="170" y1="80" x2="250" y2="130" stroke="#9aa6b2" stroke-width="5"/>
+        <line x1="250" y1="130" x2="250" y2="185" stroke="#9aa6b2" stroke-width="5"/>
+        <rect x="140" y="8" width="60" height="24" rx="3" fill="#1f6fb2"/>
+        <text x="170" y="24" fill="#fff" font-size="10" text-anchor="middle">Réservoir</text>
+        <text x="206" y="24" fill="#66727e" font-size="10">LEVEL-01</text>
+        <text x="176" y="58" fill="#c0392b" font-size="10" font-weight="600">FLOW-01</text>
+        <circle cx="170" cy="80" r="7" fill="#fff" stroke="#66727e" stroke-width="2"/>
+        <text x="182" y="84" fill="#66727e" font-size="10">PRES-01</text>
+        <text x="84" y="98" fill="#c0392b" font-size="10" font-weight="600">FLOW-02</text>
+        <circle cx="90" cy="130" r="8" fill="#c0392b"/>
+        <text x="30" y="134" fill="#c0392b" font-size="10" font-weight="600">PRES-02</text>
+        <text x="96" y="162" fill="#66727e" font-size="10">FLOW-03</text>
+        <circle cx="90" cy="185" r="8" fill="#c0392b"/>
+        <text x="30" y="189" fill="#c0392b" font-size="10" font-weight="600">PRES-03</text>
+        <text x="216" y="98" fill="#66727e" font-size="10">FLOW-04</text>
+        <circle cx="250" cy="130" r="7" fill="#fff" stroke="#66727e" stroke-width="2"/>
+        <text x="262" y="134" fill="#66727e" font-size="10">PRES-04</text>
+        <text x="256" y="162" fill="#66727e" font-size="10">FLOW-05</text>
+        <circle cx="250" cy="185" r="7" fill="#fff" stroke="#66727e" stroke-width="2"/>
+        <text x="262" y="189" fill="#66727e" font-size="10">PRES-05</text>
+      </svg>
+      <div class="legende"><span class="fuite">● capteur en alerte</span><span>○ capteur normal</span></div>
+
+      <div class="actions">
+        <span class="bouton principal">Prendre en charge</span>
+        <span class="bouton">Fausse alerte</span>
+        <span class="bouton">Voir les courbes</span>
+      </div>
+    </div>
+  </aside>
+
+</main>
+
+</body>
+</html>
