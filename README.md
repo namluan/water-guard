@@ -14,7 +14,7 @@ Une seule écriture par valeur, dans tout le projet (simulation, MQTT, base, API
 
 | Grandeur (`quantity`) | Unité (`unit`) | Capteurs (`sensor_id`) |
 | --- | --- | --- |
-| `pressure` | `mH2O` (mètres d'eau) | `PRES-01` à `PRES-05` |
+| `pressure` | `mH2O` (mètres d'eau, = mCE) | `PRES-01` à `PRES-05` |
 | `flow` | `L/s` | `FLOW-01` à `FLOW-05` |
 | `level` | `m` | `LEVEL-01` |
 
