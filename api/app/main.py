@@ -164,7 +164,7 @@ async def list_sensors() -> list[Sensor]:
     """
     rows = await app.state.pool.fetch(
         """SELECT DISTINCT ON (sensor_id) sensor_id, value, measurement_date
-           FROM measurements ORDER BY sensor_id, measurement_date DESC"""
+           FROM measurements ORDER BY sensor_id, id DESC"""
     )
     last = {r["sensor_id"]: r for r in rows}
     return [
