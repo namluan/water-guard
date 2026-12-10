@@ -1,0 +1,2 @@
+# Dépendances directes. Après modification, régénérer requirements.txt (voir README).
+paho-mqtt==2.1.0
