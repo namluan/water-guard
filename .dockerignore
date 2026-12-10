@@ -6,6 +6,6 @@
 !simulator/requirements.txt
 !simulator/virtual_sensors.py
 !simulation/config/sensors.json
-!simulation/results/wg20_results.csv
+!simulation/results/*.csv
 **/__pycache__/
 **/*.pyc

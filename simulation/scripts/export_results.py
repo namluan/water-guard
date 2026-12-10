@@ -1,14 +1,23 @@
+"""Lance la simulation WG-20 une fois et écrit les mesures des 11 capteurs dans un CSV.
+
+    python simulation/scripts/export_results.py                       # régime normal -> wg20_results.csv
+    python simulation/scripts/export_results.py --leak-node J1 \
+        --leak-diameter 0.016 --leak-start 8 --output wg20_fuite_results.csv   # fuite à J1 à partir de 08:00 (WG-35)
+"""
+import argparse
 import csv
 import json
 import math
 from pathlib import Path
 
 from epyt_flow.simulation import ScenarioSimulator
+from epyt_flow.simulation.events import AbruptLeakage
 
 SIMULATION_DIR = Path(__file__).resolve().parents[1]
 SENSORS_FILE = SIMULATION_DIR / "config" / "sensors.json"
-OUTPUT_FILE = SIMULATION_DIR / "results" / "wg20_results.csv"
+RESULTS_DIR = SIMULATION_DIR / "results"
 DURATION_S = 24 * 3600
+EN_CMH = 8  # code EPANET des débits en m³/h
 
 
 def tank_area(inp_file: Path, tank_id: str) -> float:
@@ -29,7 +38,26 @@ def tank_area(inp_file: Path, tank_id: str) -> float:
     raise ValueError(f"Réservoir {tank_id} introuvable dans {inp_file.name}")
 
 
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--output", default="wg20_results.csv", help="nom du CSV écrit dans simulation/results")
+    parser.add_argument("--leak-node", default=None, help="jonction où placer une fuite (J0 à J4) ; sans option : pas de fuite")
+    parser.add_argument("--leak-diameter", type=float, default=0.016, help="diamètre du trou de fuite, en m (défaut : 16 mm)")
+    parser.add_argument("--leak-start", type=float, default=8.0, help="heure simulée du début de la fuite (défaut : 8 h)")
+    return parser.parse_args()
+
+
+def output_file(name: str) -> Path:
+    """CSV de sortie, toujours dans simulation/results : seul le nom de fichier de l'option est gardé."""
+    name = Path(name).name
+    if not name.endswith(".csv"):
+        raise SystemExit(f"le fichier de sortie doit être un .csv : {name}")
+    return RESULTS_DIR / name
+
+
 def main() -> None:
+    args = parse_args()
+    out = output_file(args.output)
     config = json.loads(SENSORS_FILE.read_text(encoding="utf-8"))
     inp_file = SIMULATION_DIR / config["network_file"]
     interval = config["sampling_interval_seconds"]
@@ -41,6 +69,10 @@ def main() -> None:
         sensors[sensor["quantity"]].append(sensor)
 
     with ScenarioSimulator(f_inp_in=str(inp_file)) as sim:
+        if args.leak_node is not None:
+            # EPyT-Flow ne calcule les fuites qu'en m³/h : le réseau est converti (EPANET garde les
+            # mêmes grandeurs physiques), et les débits sont remis en L/s à l'écriture du CSV.
+            sim.set_general_parameters(flow_units_id=EN_CMH)
         sim.set_general_parameters(
             simulation_duration=DURATION_S,
             hydraulic_time_step=interval,
@@ -49,11 +81,22 @@ def main() -> None:
         sim.set_pressure_sensors(sensor_locations=[s["location"] for s in sensors["pressure"]])
         sim.set_flow_sensors(sensor_locations=[s["location"] for s in sensors["flow"]])
         sim.set_tank_sensors(sensor_locations=[s["location"] for s in sensors["level"]])
+        if args.leak_node is not None:
+            # Fuite brutale à une jonction, du début indiqué jusqu'à la fin de la simulation (WG-35)
+            sim.add_leakage(
+                AbruptLeakage(
+                    link_id=None,
+                    node_id=args.leak_node,
+                    diameter=args.leak_diameter,
+                    start_time=int(args.leak_start * 3600),
+                    end_time=DURATION_S,
+                )
+            )
         scada_data = sim.run_simulation()
 
     columns = {
         "pressure": scada_data.get_data_pressures(),  # mH2O
-        "flow": scada_data.get_data_flows(),  # L/s
+        "flow": scada_data.get_data_flows() / (3.6 if args.leak_node is not None else 1),  # L/s
         "level": scada_data.get_data_tanks_water_volume(),  # m³, converti en m ci-dessous
     }
 
@@ -67,13 +110,13 @@ def main() -> None:
 
     sensor_ids = [s["sensor_id"] for s in config["sensors"]]
     n_steps = len(values[sensor_ids[0]])
-    OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
-    with OUTPUT_FILE.open("w", newline="", encoding="utf-8") as f:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow(["time_s", *sensor_ids])
         for t in range(n_steps):
             writer.writerow([t * interval, *(f"{values[sid][t]:.4f}" for sid in sensor_ids)])
-    print(f"{n_steps} pas x {len(sensor_ids)} capteurs écrits dans {OUTPUT_FILE.relative_to(SIMULATION_DIR.parent)}")
+    print(f"{n_steps} pas x {len(sensor_ids)} capteurs écrits dans {out.relative_to(SIMULATION_DIR.parent)}")
 
 
 if __name__ == "__main__":
