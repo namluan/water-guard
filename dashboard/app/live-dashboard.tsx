@@ -8,7 +8,9 @@
 import { useEffect, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+import { API_URL } from "./config";
+import Header from "./header";
+
 const WS_URL = API_URL.replace(/^http/, "ws");
 const MAX_POINTS = 100; // points gardés par courbe
 
@@ -124,18 +126,14 @@ export default function LiveDashboard() {
 
   return (
     <div className="page">
-      <header className="header">
-        <h1>WATER-GUARD</h1>
-        <nav>
-          <span className="actif">Capteurs en direct</span>
-        </nav>
+      <Header>
         <div className={`etat ${STATUS_CLASS[status]}`}>
           <span className="point" />
           {status === "en direct" && "En direct"}
           {status === "connexion" && "Connexion à l'API…"}
           {status === "perte de connexion" && "Perte de connexion à l'API"}
         </div>
-      </header>
+      </Header>
 
       <main>
         {GROUPS.map(({ title, color, sensors }) => (
