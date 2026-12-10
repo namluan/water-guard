@@ -11,7 +11,7 @@ const PAGES = [
   { href: "/reseau", label: "Réseau et capteurs" },
 ];
 
-export default function Header({ children }: { children?: ReactNode }) {
+export default function Header({ children }: Readonly<{ children?: ReactNode }>) {
   const pathname = usePathname();
   return (
     <header className="header">

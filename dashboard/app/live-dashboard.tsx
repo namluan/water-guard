@@ -177,16 +177,16 @@ export default function LiveDashboard() {
       </Header>
 
       <div className="reglages">
-        <div className="reglage">
-          <span>Fenêtre de temps</span>
-          <div className="choix" role="group" aria-label="Fenêtre de temps affichée">
+        <fieldset className="reglage">
+          <legend>Fenêtre de temps</legend>
+          <div className="choix">
             {WINDOWS.map(({ label, hours }) => (
               <button key={hours} type="button" aria-pressed={windowHours === hours} onClick={() => setWindowHours(hours)}>
                 {label}
               </button>
             ))}
           </div>
-        </div>
+        </fieldset>
         <span className="reglages-note">Heures en temps simulé (UTC) : 1 s réelle = 5 min simulées</span>
       </div>
 

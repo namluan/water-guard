@@ -95,7 +95,8 @@ code {
 
 /* Réglages d'échelle des courbes */
 .reglages { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 14px 20px 0; }
-.reglage { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+.reglage { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.reglage legend { float: left; padding: 0; }
 .choix { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--panel); }
 .choix button { border: 0; border-left: 1px solid var(--line); background: none; padding: 6px 12px; font: inherit; color: var(--text); cursor: pointer; }
 .choix button:first-child { border-left: 0; }

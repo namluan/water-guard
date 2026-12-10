@@ -12,11 +12,23 @@ const REFRESH_MS = 2000;
 const TANK_MAX_LEVEL = 12; // m, niveau maximal du réservoir T1 (.inp)
 
 type Quantity = "pressure" | "flow" | "level";
+/** Classe CSS du voyant de connexion : en attente, connecté ou déconnecté. */
+function statusClass(online: boolean | null): string {
+  if (online === null) return "etat-attente";
+  return online ? "etat-ok" : "etat-ko";
+}
+
+/** Décalage horizontal du nom d'un tuyau : à côté du trait s'il est vertical (à droite pour P0, côté extérieur sinon). */
+function pipeLabelDx(a: { x: number }, b: { x: number }): number {
+  if (a.x !== b.x) return 0;
+  return a.x >= 500 ? 20 : -20;
+}
+
 type SensorState = { sensor_id: string; last_value: number | null; unit: string; last_measurement_date: string | null };
 
 /** Heure simulée lisible, par exemple « 05/01 08:15 ». */
-function formatDate(iso: string): string {
-  const d = new Date(iso);
+function formatDate(t: number): string {
+  const d = new Date(t);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 }
@@ -87,7 +99,7 @@ function badgeEdge(x: number, y: number, target: { x: number; y: number }) {
 export default function NetworkMap() {
   const [values, setValues] = useState<Record<string, number | null>>({});
   const [online, setOnline] = useState<boolean | null>(null);
-  const [simTime, setSimTime] = useState<string | null>(null);
+  const [simTime, setSimTime] = useState<number | null>(null);
 
   useEffect(() => {
     let stopped = false;
@@ -98,13 +110,13 @@ export default function NetworkMap() {
           if (stopped) return;
           setValues(Object.fromEntries(rows.map((s) => [s.sensor_id, s.last_value])));
           // Heure simulée affichée : la date de la mesure la plus récente, tous capteurs confondus
-          const dates = rows.map((s) => s.last_measurement_date).filter((d): d is string => d !== null);
-          setSimTime(dates.length ? dates.reduce((a, b) => (Date.parse(a) > Date.parse(b) ? a : b)) : null);
+          const times = rows.flatMap((s) => (s.last_measurement_date ? [Date.parse(s.last_measurement_date)] : []));
+          setSimTime(times.length > 0 ? Math.max(...times) : null);
           setOnline(true);
         })
         .catch(() => !stopped && setOnline(false));
-    load();
-    const timer = setInterval(load, REFRESH_MS);
+    void load();
+    const timer = setInterval(() => void load(), REFRESH_MS);
     return () => {
       stopped = true;
       clearInterval(timer);
@@ -118,7 +130,7 @@ export default function NetworkMap() {
   return (
     <div className="page">
       <Header>
-        <div className={`etat ${online === null ? "etat-attente" : online ? "etat-ok" : "etat-ko"}`}>
+        <div className={`etat ${statusClass(online)}`}>
           <span className="point" />
           {online === null && "Connexion à l'API…"}
           {online === true && "Dernières valeurs, mises à jour toutes les 2 s"}
@@ -207,11 +219,10 @@ export default function NetworkMap() {
             {PIPES.map(({ id, from, to }) => {
               const a = NODES[from];
               const b = NODES[to];
-              // Tuyau vertical : nom à côté du trait (à droite pour P0, côté extérieur sinon) ; oblique : au-dessus
+              // Tuyau vertical : nom à côté du trait ; oblique : au-dessus
               const vertical = a.x === b.x;
-              const dx = vertical ? (a.x >= 500 ? 20 : -20) : 0;
               return (
-                <text key={id} x={(a.x + b.x) / 2 + dx} y={(a.y + b.y) / 2 + (vertical ? 4 : -14)} textAnchor="middle" className="nom-tuyau">
+                <text key={id} x={(a.x + b.x) / 2 + pipeLabelDx(a, b)} y={(a.y + b.y) / 2 + (vertical ? 4 : -14)} textAnchor="middle" className="nom-tuyau">
                   {id}
                 </text>
               );
