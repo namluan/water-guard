@@ -114,3 +114,36 @@ Le réservoir n'est pas réalimenté et la consommation reste constante. Les dim
 ### Prochaine étape
 
 WG-21 : simulation de sept jours de fonctionnement normal avec variations journalières de consommation et bruit de mesure paramétrable.
+
+
+
+## WG-21 - Simulation du fonctionnement normal
+
+Cette partie permet de simuler le réseau hydraulique
+pendant sept jours avec une consommation journalière
+variable et un bruit de mesure paramétrable.
+
+### Fichiers
+
+- `networks/wg21_network.inp`
+- `config/wg21_config.json`
+- `notebooks/WG21_normal_operation.ipynb`
+- `results/wg21_results.csv`
+- `docs/normal_operation.md`
+
+### Exécution
+
+Ouvrir le notebook `WG21_normal_operation.ipynb`
+avec l'environnement Python du projet et exécuter
+toutes les cellules.
+
+Les paramètres du bruit et les bornes normales
+sont modifiables dans `config/wg21_config.json`.
+
+### Résultats
+
+- 7 jours de simulation.
+- 11 capteurs virtuels.
+- 22 187 mesures générées.
+- 0 mesure hors bornes.
+- 100 % de conformité pour le scénario simulé.
