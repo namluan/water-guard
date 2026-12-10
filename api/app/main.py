@@ -92,7 +92,8 @@ class Broadcaster:
         """Envoie une mesure aux clients qui la veulent ; retire ceux qui ne répondent plus."""
         message = Measurement(**dict(row)).model_dump_json()
         disconnected = []
-        for ws, wanted in self.clients.items(self.clients.items()):
+        # Copie de la liste : un dashboard peut se déconnecter pendant l'envoi
+        for ws, wanted in list(self.clients.items()):
             if wanted is not None and row["sensor_id"] not in wanted:
                 continue
             try:
