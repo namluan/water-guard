@@ -17,12 +17,9 @@ const MAX_POINTS = 289; // points gardés par courbe : 24 h simulées au pas de 
 // Réglages d'échelle proposés au-dessus des courbes
 // tickHours : écart entre deux graduations de l'axe du temps, calées sur les heures rondes
 const WINDOWS = [
-  { label: "1 h", hours: 1, tickHours: 0.25 },
   { label: "6 h", hours: 6, tickHours: 1 },
-  { label: "12 h", hours: 12, tickHours: 2 },
   { label: "24 h", hours: 24, tickHours: 4 },
 ];
-type YScale = "zoom" | "zero";
 
 // Les 11 capteurs du réseau WG-20, groupés par grandeur (emplacements : simulation/config/sensors.json).
 // Branche A : T1 → J0 → J1 → J2 ; branche B : J0 → J3 → J4.
@@ -119,8 +116,7 @@ function append(series: Point[], m: Measurement): Point[] {
 export default function LiveDashboard() {
   const [data, setData] = useState<Record<string, Point[]>>({});
   const [status, setStatus] = useState<Status>("connexion");
-  const [windowHours, setWindowHours] = useState(24);
-  const [yScale, setYScale] = useState<YScale>("zoom");
+  const [windowHours, setWindowHours] = useState(6);
 
   // Historique : les dernières mesures reçues de chaque capteur, dans leur ordre d'arrivée
   useEffect(() => {
@@ -184,17 +180,6 @@ export default function LiveDashboard() {
             ))}
           </div>
         </div>
-        <div className="reglage">
-          <span>Axe vertical</span>
-          <div className="choix" role="group" aria-label="Échelle de l'axe vertical">
-            <button type="button" aria-pressed={yScale === "zoom"} onClick={() => setYScale("zoom")}>
-              Zoom sur les valeurs
-            </button>
-            <button type="button" aria-pressed={yScale === "zero"} onClick={() => setYScale("zero")}>
-              Depuis 0
-            </button>
-          </div>
-        </div>
         <span className="reglages-note">Heures en temps simulé (UTC) : 1 s réelle = 5 min simulées</span>
       </div>
 
@@ -241,7 +226,7 @@ export default function LiveDashboard() {
                               fontSize={12}
                             />
                             <YAxis
-                              domain={yScale === "zero" ? [0, "auto"] : ["auto", "auto"]}
+                              domain={["auto", "auto"]}
                               tickFormatter={(v: number) => String(Number(v.toFixed(3)))}
                               fontSize={12}
                               width={56}
