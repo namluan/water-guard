@@ -2,9 +2,10 @@
 
 Subscribes to v1/+/telemetry/+ (QoS 1), checks each message
 (topic/payload identity, Pydantic validation per WG-14 schema),
-then inserts it into PostgreSQL with received_at.
+then inserts it into the measurements table with received_at.
 QoS 1 duplicates are removed by the UNIQUE constraint in the database.
 Refusals are logged in rejected_messages.
+Both tables are defined in db/init (created at startup if they do not exist).
 """
 import json
 import logging
@@ -13,17 +14,19 @@ from pathlib import Path
 
 import psycopg
 import paho.mqtt.client as mqtt
+from dotenv import load_dotenv
 from pydantic import ValidationError
 
 from schemas.message_capteur import SensorMessage
 
 
+ROOT = Path(__file__).resolve().parents[1]
+DB_INIT = ROOT / "db" / "init"
+
+load_dotenv(ROOT / ".env")
+
 MQTT_HOST = os.getenv("MQTT_HOST", "localhost")
 MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
-PG_DSN = os.getenv(
-    "PG_DSN",
-    "postgresql://waterguard:waterguard@localhost:5432/waterguard",
-)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -31,6 +34,17 @@ logging.basicConfig(
 )
 
 log = logging.getLogger("ingestion")
+
+
+def connection_params() -> dict:
+    """PostgreSQL connection read from the POSTGRES_* variables of the .env."""
+    return {
+        "host": os.getenv("POSTGRES_HOST", "localhost"),
+        "port": int(os.getenv("POSTGRES_PORT", "5432")),
+        "dbname": os.getenv("POSTGRES_DB", "waterguard"),
+        "user": os.getenv("POSTGRES_USER", "waterguard"),
+        "password": os.getenv("POSTGRES_PASSWORD", ""),
+    }
 
 
 def parse_topic(topic: str):
@@ -57,14 +71,14 @@ def refuse(conn, topic: str, reason: str, payload: str) -> None:
     log.warning("REFUSED %s — %s", topic, reason)
 
 
-def store(conn, msg: SensorMessage, topic: str) -> str:
+def store(conn, msg: SensorMessage) -> str:
     cursor = conn.execute(
         """
         INSERT INTO measurements
-              (sensor_id, quantity, value, unit, quality, seq, session_id,
-               measurement_date, topic)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-        ON CONFLICT (session_id, sensor_id, seq) DO NOTHING
+              (sensor_id, quantity, value, unit, quality, sequence, session,
+               measurement_date)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+        ON CONFLICT (session, sensor_id, sequence) DO NOTHING
         """,
         (
             msg.sensor_id,
@@ -72,10 +86,9 @@ def store(conn, msg: SensorMessage, topic: str) -> str:
             msg.value,
             msg.unit,
             msg.quality,
-            msg.seq,
-            msg.sessionId,
-            msg.ts,
-            topic,
+            msg.sequence,
+            msg.session,
+            msg.measurement_date,
         ),
     )
 
@@ -124,14 +137,14 @@ def handle_message(conn, topic: str, payload: bytes) -> None:
         )
         return
 
-    result = store(conn, msg, topic)
+    result = store(conn, msg)
 
     log.info(
-        "%s — %s %s seq=%s value=%s %s",
+        "%s — %s %s sequence=%s value=%s %s",
         result,
         msg.sensor_id,
         msg.quantity,
-        msg.seq,
+        msg.sequence,
         msg.value,
         msg.unit,
     )
@@ -152,10 +165,11 @@ def on_message(client, userdata, message):
 
 
 def main() -> None:
-    with psycopg.connect(PG_DSN, autocommit=True) as conn:
-        schema_path = Path(__file__).parent / "schema.sql"
-        schema = schema_path.read_text(encoding="utf-8")
-        conn.execute(schema)
+    with psycopg.connect(**connection_params(), autocommit=True) as conn:
+        # Same SQL files as the postgres service at first startup: also creates
+        # the tables on a database volume that existed before them.
+        for sql_file in sorted(DB_INIT.glob("*.sql")):
+            conn.execute(sql_file.read_text(encoding="utf-8"))
         log.info(
             "PostgreSQL schema ready (measurements, rejected_messages)"
         )

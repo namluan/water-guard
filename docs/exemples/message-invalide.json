@@ -1,11 +1,11 @@
 {
-  "schemaVersion": "1.0",
-  "sensorId": "P03",
+  "schema_version": "1.0",
+  "sensor_id": "PRES-03",
   "quantity": "pressure",
-  "value": 3.2,
+  "value": 34.14,
   "unit": "L/s",
   "quality": "GOOD",
-  "seq": 1544,
-  "sessionId": "7f3c1a2e-9b4d-4e8a-8c1f-2d5b6a9e0c47",
-  "ts": "2026-12-03T14:02:40Z"
+  "sequence": 1544,
+  "session": "7f3c1a2e-9b4d-4e8a-8c1f-2d5b6a9e0c47",
+  "measurement_date": "2026-01-05T08:25:00Z"
 }

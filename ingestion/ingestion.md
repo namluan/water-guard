@@ -11,7 +11,7 @@ For every message, it:
 - checks that the payload sensor ID matches the topic sensor ID;
 - stores valid measurements in PostgreSQL;
 - stores the sensor measurement timestamp and the reception timestamp;
-- ignores MQTT duplicates using `(sessionId, sensorId, seq)`;
+- ignores MQTT duplicates using `(session, sensor_id, sequence)`;
 - records rejected messages in `rejected_messages`.
 
 ## Start the services
@@ -57,13 +57,13 @@ Expected behavior:
 ## Query the stored measurements
 
 ```bash
-docker compose exec postgres psql -U waterguard -d waterguard -c "SELECT sensor_id, quantity, value, unit, quality, seq, session_id, measurement_date, received_at FROM measurements ORDER BY measurement_date DESC LIMIT 10;"
+docker compose exec postgres psql -U waterguard -d waterguard -c "SELECT sensor_id, quantity, value, unit, quality, sequence, session, measurement_date, received_at FROM measurements ORDER BY measurement_date DESC LIMIT 10;"
 ```
 
 ## Query the transmission delay
 
 ```bash
-docker compose exec postgres psql -U waterguard -d waterguard -c "SELECT sensor_id, seq, measurement_date, received_at, received_at - measurement_date AS delay FROM measurements ORDER BY received_at DESC LIMIT 5;"
+docker compose exec postgres psql -U waterguard -d waterguard -c "SELECT sensor_id, sequence, measurement_date, received_at, received_at - measurement_date AS delay FROM measurements ORDER BY received_at DESC LIMIT 5;"
 ```
 
 ## Query the rejected messages

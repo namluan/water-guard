@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
-  "sensor_id": "P99",
+  "sensor_id": "PRES-04",
   "quantity": "pressure",
-  "value": 3.2,
-  "unit": "bar",
-  "quality": "good",
+  "value": 38.65,
+  "unit": "mH2O",
+  "quality": "GOOD",
   "sequence": 1545,
   "session": "7f3c1a2e-9b4d-4e8a-8c1f-2d5b6a9e0c47",
-  "measurement_date": "2026-12-03T14:02:40Z"
+  "measurement_date": "2026-01-05T08:25:00Z"
 }
