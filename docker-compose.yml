@@ -1,0 +1,74 @@
+# WATER-GUARD : toute la chaîne du POC démarre avec `docker compose up -d`.
+# Avant le premier lancement : copier `.env.example` en `.env` et choisir un mot de passe.
+
+services:
+  # Broker MQTT : reçoit les mesures des capteurs virtuels (WG-23).
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: water-guard-mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  # Base de données : stocke les mesures. La table measurements est créée au premier démarrage (db/init).
+  postgres:
+    image: postgres:16
+    container_name: water-guard-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-waterguard}
+      POSTGRES_USER: ${POSTGRES_USER:-waterguard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copier .env.example en .env et définir POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # API FastAPI : sert les mesures au dashboard en REST et WebSocket (WG-69).
+  api:
+    build: ./api
+    container_name: water-guard-api
+    restart: unless-stopped
+    environment: &db-env
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-waterguard}
+      POSTGRES_USER: ${POSTGRES_USER:-waterguard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # PROVISOIRE : fausses mesures en attendant le simulateur (WG-22) et l'ingestion (WG-24).
+  fake-measurements:
+    build: ./api
+    container_name: water-guard-fake-measurements
+    restart: unless-stopped
+    command: ["python", "-m", "scripts.fake_measurements", "--period", "10"]
+    environment: *db-env
+    volumes:
+      - ./db:/db:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # À ajouter quand le code existera dans le dépôt :
+  # - dashboard : interface Next.js (WG-27), dépend de api
+  # - simulator : capteurs virtuels qui publient en MQTT (WG-22), dépend de mosquitto
+
+volumes:
+  postgres-data:
