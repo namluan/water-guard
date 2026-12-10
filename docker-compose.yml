@@ -7,3 +7,24 @@ services:
       - "1883:1883"
     volumes:
       - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: water-guard-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: waterguard
+      POSTGRES_PASSWORD: waterguard
+      POSTGRES_DB: waterguard
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U waterguard -d waterguard"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
