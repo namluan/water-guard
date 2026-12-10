@@ -80,3 +80,22 @@ Arrêter : `docker compose down`. Repartir d'une base vide : `docker compose dow
 ### Secrets
 
 Aucun mot de passe ni clé dans le dépôt. Les identifiants vont dans un fichier `.env` ignoré par Git.
+
+LEXIQUE
+
+| Code | Veut dire |
+| --- | --- |
+| WG-n | Ticket n (= issue GitHub #n) |
+| #n | Numéro d'une issue ou d'une PR GitHub |
+| EF-nn | Exigence fonctionnelle : ce que le système fait |
+| ENF-nn | Exigence non fonctionnelle : sécurité, rapidité, installation, doc |
+| US-nn | User story : un besoin côté utilisateur |
+| P0 / P1 / P2 | Priorité : indispensable / important / si le temps |
+| S1 à S4 | Sprints du board GitHub |
+| PM, SIM, DATA, ML, CYB, DASH | Rôles : chef de projet, simulation, données, apprentissage, cybersécurité, dashboard |
+| POC | Chaîne minimale qui marche de bout en bout |
+| MQTT | Capteurs publient, un broker distribue, d'autres s'abonnent |
+| TLS / ACL | Chiffrement / droits par topic |
+| F1 | Qualité d'une classification (alertes manquées et fausses alertes) |
+| Pas | Un instant de mesure = 5 min simulées |
+| mH2O, L/s, m | Unités : pression, débit, niveau |
