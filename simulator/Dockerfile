@@ -8,7 +8,7 @@ RUN pip install --no-cache-dir --only-binary :all: --require-hashes -r requireme
 # Même arborescence que le dépôt : le script ne lit que simulation/config et simulation/results
 COPY simulator/virtual_sensors.py simulator/virtual_sensors.py
 COPY simulation/config/sensors.json simulation/config/sensors.json
-COPY simulation/results/wg20_results.csv simulation/results/wg20_results.csv
+COPY simulation/results/ simulation/results/
 ENV MQTT_HOST=mosquitto
 # Le script ne tourne pas en root
 RUN useradd --no-create-home --shell /usr/sbin/nologin app

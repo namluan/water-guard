@@ -73,12 +73,15 @@ services:
 
   # Capteurs virtuels : rejouent la simulation WG-20 et publient les mesures en MQTT (WG-22).
   # Un pas de 5 min simulées par seconde ; à la fin des 24 h, une nouvelle session reprend.
+  # Scénario rejoué : SIM_RESULTS dans le .env (wg20_results.csv = régime normal par défaut,
+  # wg20_fuite_results.csv = fuite à J1 à 08:00 simulées, WG-35).
   simulator:
     build:
       context: .
       dockerfile: simulator/Dockerfile
     container_name: water-guard-simulator
     restart: unless-stopped
+    command: ["python", "simulator/virtual_sensors.py", "--loop", "--results", "${SIM_RESULTS:-wg20_results.csv}"]
     environment:
       MQTT_HOST: mosquitto
       MQTT_PORT: "1883"
