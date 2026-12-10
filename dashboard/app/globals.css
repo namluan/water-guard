@@ -1,0 +1,64 @@
+/* Mêmes couleurs que la maquette de l'écran d'alertes (docs/maquettes) */
+:root {
+  --bg: #f4f6f8;
+  --panel: #ffffff;
+  --line: #dde3e9;
+  --text: #1d2730;
+  --muted: #66727e;
+  --blue: #1f6fb2;
+  --ok: #2e8b57;
+  --ko: #c0392b;
+  --attente: #c77c0e;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+}
+
+code {
+  font-family: Consolas, monospace;
+  font-size: 13px;
+  background: #f0f3f6;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 12px 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.header h1 { margin: 0; font-size: 18px; color: var(--blue); }
+.header nav .actif { font-weight: 600; border-bottom: 3px solid var(--blue); padding-bottom: 12px; }
+
+.etat { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.point { width: 10px; height: 10px; border-radius: 50%; }
+.etat-ok .point { background: var(--ok); }
+.etat-attente .point { background: var(--attente); }
+.etat-ko { color: var(--ko); font-weight: 600; }
+.etat-ko .point { background: var(--ko); }
+
+.grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 16px;
+  padding: 16px 20px;
+}
+
+.carte { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; }
+.carte-tete { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.libelle { margin-left: 10px; color: var(--muted); }
+.valeur { font-size: 22px; font-weight: 600; }
+.valeur small { font-size: 13px; color: var(--muted); font-weight: 400; }
+.courbe { height: 260px; padding: 12px 8px 4px 0; }
+.vide { text-align: center; color: var(--muted); margin-top: 100px; }
+.carte-pied { padding: 8px 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }

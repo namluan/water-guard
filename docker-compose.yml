@@ -66,8 +66,18 @@ services:
       postgres:
         condition: service_healthy
 
+  # Dashboard Next.js : courbes des capteurs en direct, via l'API (WG-27).
+  dashboard:
+    build: ./dashboard
+    container_name: water-guard-dashboard
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
   # À ajouter quand le code existera dans le dépôt :
-  # - dashboard : interface Next.js (WG-27), dépend de api
   # - simulator : capteurs virtuels qui publient en MQTT (WG-22), dépend de mosquitto
 
 volumes:
