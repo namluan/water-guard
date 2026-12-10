@@ -111,9 +111,11 @@ function formatDate(date: string | number): string {
 
 Si la date recule, le simulateur a été relancé depuis le début : la courbe repart de ce point,
 au lieu de mélanger deux lancements qui ont les mêmes dates simulées.
+Une mesure sans valeur (capteur en panne, qualité BAD) n'a rien à tracer : elle est ignorée,
+sinon sa date, qui n'est pas celle du simulateur, ferait repartir la courbe de zéro.
 */
 function append(series: Point[], m: Measurement): Point[] {
-  if (series.some((s) => s.id === m.id)) return series;
+  if (m.value === null || series.some((s) => s.id === m.id)) return series;
   const point = { ...m, t: Date.parse(m.measurement_date) };
   const last = series.at(-1);
   if (last && point.t < last.t) return [point];
