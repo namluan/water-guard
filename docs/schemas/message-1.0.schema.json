@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.internal/water-guard/schemas/sensor-message-1.0.schema.json",
+  "title": "WATER-GUARD Sensor Measurement",
+  "description": "Contrat MQTT v1 d'un message de mesure capteur (valeurs : README, « Conventions de valeurs »)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "sensor_id",
+    "quantity",
+    "value",
+    "unit",
+    "quality",
+    "sequence",
+    "session",
+    "measurement_date"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "sensor_id": {
+      "type": "string",
+      "enum": [
+        "PRES-01", "PRES-02", "PRES-03", "PRES-04", "PRES-05",
+        "FLOW-01", "FLOW-02", "FLOW-03", "FLOW-04", "FLOW-05",
+        "LEVEL-01"
+      ]
+    },
+    "quantity": {
+      "type": "string",
+      "enum": ["pressure", "flow", "level"]
+    },
+    "value": {
+      "type": ["number", "null"]
+    },
+    "unit": {
+      "type": "string",
+      "enum": ["mH2O", "L/s", "m"]
+    },
+    "quality": {
+      "type": "string",
+      "enum": ["GOOD", "UNCERTAIN", "BAD"]
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "session": {
+      "type": "string",
+      "minLength": 1,
+      "format": "uuid"
+    },
+    "measurement_date": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "quality": { "const": "BAD" } }, "required": ["quality"] },
+      "then": { "properties": { "value": { "type": "null" } } }
+    },
+    {
+      "if": { "properties": { "quality": { "enum": ["GOOD", "UNCERTAIN"] } }, "required": ["quality"] },
+      "then": { "properties": { "value": { "type": "number" } } }
+    },
+    {
+      "if": { "properties": { "quantity": { "const": "pressure" } }, "required": ["quantity"] },
+      "then": { "properties": { "unit": { "const": "mH2O" } } }
+    },
+    {
+      "if": { "properties": { "quantity": { "const": "flow" } }, "required": ["quantity"] },
+      "then": { "properties": { "unit": { "const": "L/s" } } }
+    },
+    {
+      "if": { "properties": { "quantity": { "const": "level" } }, "required": ["quantity"] },
+      "then": { "properties": { "unit": { "const": "m" } } }
+    }
+  ]
+}

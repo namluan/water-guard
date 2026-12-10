@@ -45,13 +45,13 @@ This configuration is intended for local testing only.
 ## Topics
 
 Topics are defined in
-[`specification-mqtt-capteurs.md`](./specification-mqtt-capteurs.md).
+[`spec-mqtt.md`](./spec-mqtt.md).
 
 Examples:
 
 ```text
-v1/dev/telemetry/P03   (sensor measurements)
-v1/dev/status/P03      (heartbeat / availability)
+v1/dev/telemetry/PRES-03   (sensor measurements)
+v1/dev/status/PRES-03      (heartbeat / availability)
 ```
 
 ## Publication and subscription test
@@ -67,11 +67,11 @@ docker compose exec mosquitto mosquitto_sub -t "v1/+/telemetry/+" -v
 Terminal 2 — publisher:
 
 ```bash
-docker compose exec mosquitto mosquitto_pub -h localhost -t "v1/dev/telemetry/P03" -m '{"schema_version":"1.0","sensor_id":"P03","quantity":"pressure","value":3.2,"unit":"bar","quality":"good","sequence":1542,"session":"7f3c1a2e-9b4d-4e8a-8c1f-2d5b6a9e0c47","measurement_date":"2026-12-03T14:02:05Z"}'
+docker compose exec mosquitto mosquitto_pub -h localhost -t "v1/dev/telemetry/PRES-03" -m '{"schema_version":"1.0","sensor_id":"PRES-03","quantity":"pressure","value":34.14,"unit":"mH2O","quality":"GOOD","sequence":1542,"session":"7f3c1a2e-9b4d-4e8a-8c1f-2d5b6a9e0c47","measurement_date":"2026-01-05T08:15:00Z"}'
 ```
 
 Expected in terminal 1 — the message echoed with its topic:
 
 ```text
-v1/dev/telemetry/P03 {"schema_version":"1.0","sensor_id":"P03","quantity":"pressure","value":3.2,"unit":"bar","quality":"good","sequence":1542,"session":"7f3c1a2e-9b4d-4e8a-8c1f-2d5b6a9e0c47","measurement_date":"2026-12-03T14:02:05Z"}
+v1/dev/telemetry/PRES-03 {"schema_version":"1.0","sensor_id":"PRES-03","quantity":"pressure","value":34.14,"unit":"mH2O","quality":"GOOD","sequence":1542,"session":"7f3c1a2e-9b4d-4e8a-8c1f-2d5b6a9e0c47","measurement_date":"2026-01-05T08:15:00Z"}
 ```
