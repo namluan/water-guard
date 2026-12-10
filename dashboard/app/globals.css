@@ -103,3 +103,7 @@ code {
 .choix button[aria-pressed="true"] { background: var(--blue); color: #fff; }
 .choix button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 .reglages-note { margin-left: auto; color: var(--muted); font-size: 12px; }
+.heure-simulee { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.heure-simulee span { color: var(--muted); font-size: 13px; }
+.heure-simulee strong { font-size: 22px; font-variant-numeric: tabular-nums; color: var(--blue); }
+.heure-simulee small { color: var(--muted); font-size: 12px; }

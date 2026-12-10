@@ -12,7 +12,14 @@ const REFRESH_MS = 2000;
 const TANK_MAX_LEVEL = 12; // m, niveau maximal du réservoir T1 (.inp)
 
 type Quantity = "pressure" | "flow" | "level";
-type SensorState = { sensor_id: string; last_value: number | null; unit: string };
+type SensorState = { sensor_id: string; last_value: number | null; unit: string; last_measurement_date: string | null };
+
+/** Heure simulée lisible, par exemple « 05/01 08:15 ». */
+function formatDate(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+}
 
 const COLORS: Record<Quantity, string> = { pressure: "#1f6fb2", flow: "#2e8b57", level: "#c77c0e" };
 const UNITS: Record<Quantity, string> = { pressure: "mH2O", flow: "L/s", level: "m" };
@@ -80,6 +87,7 @@ function badgeEdge(x: number, y: number, target: { x: number; y: number }) {
 export default function NetworkMap() {
   const [values, setValues] = useState<Record<string, number | null>>({});
   const [online, setOnline] = useState<boolean | null>(null);
+  const [simTime, setSimTime] = useState<string | null>(null);
 
   useEffect(() => {
     let stopped = false;
@@ -89,6 +97,9 @@ export default function NetworkMap() {
         .then((rows: SensorState[]) => {
           if (stopped) return;
           setValues(Object.fromEntries(rows.map((s) => [s.sensor_id, s.last_value])));
+          // Heure simulée affichée : la date de la mesure la plus récente, tous capteurs confondus
+          const dates = rows.map((s) => s.last_measurement_date).filter((d): d is string => d !== null);
+          setSimTime(dates.length ? dates.reduce((a, b) => (Date.parse(a) > Date.parse(b) ? a : b)) : null);
           setOnline(true);
         })
         .catch(() => !stopped && setOnline(false));
@@ -121,6 +132,11 @@ export default function NetworkMap() {
             <div>
               <strong>Réseau simulé WG-20</strong>
               <span className="libelle">un réservoir, deux branches, 11 capteurs virtuels</span>
+            </div>
+            <div className="heure-simulee">
+              <span>Heure simulée</span>
+              <strong>{simTime ? formatDate(simTime) : "—"}</strong>
+              <small>UTC</small>
             </div>
           </div>
           <svg viewBox="0 0 1000 640" role="img" aria-label="Schéma du réseau d'eau et emplacement des capteurs">
