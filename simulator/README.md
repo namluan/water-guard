@@ -35,6 +35,28 @@ Une session dure 289 pas, soit 289 s à la vitesse par défaut. Avec `--loop`, u
 
 **Écart avec la spec WG-14 (choix pour la démo).** La spec prévoit une publication toutes les 10 s avec ±10 % de décalage aléatoire. Par défaut, le simulateur publie un pas par seconde (`--speed 300`), tous les capteurs ensemble et sans décalage, pour que les courbes bougent pendant la démo. `--speed 30` donne la période de 10 s de la spec.
 
+## Scénario avec fuite (WG-35)
+
+`simulation/results/wg20_fuite_results.csv` : même réseau, avec une fuite brutale à la jonction **J1** (trou de 16 mm) à partir de **08:00 simulées**, jusqu'à la fin des 24 h. Généré par :
+
+```bash
+python simulation/scripts/export_results.py --leak-node J1 --leak-diameter 0.016 --leak-start 8 --output wg20_fuite_results.csv
+```
+
+Ce qu'on voit à 08:00 :
+
+| Capteur | Avant | Après | Pourquoi |
+|---|---|---|---|
+| `FLOW-01` (sortie du réservoir) | 10,0 L/s | 14,1 L/s | le réservoir fournit aussi l'eau perdue (≈ 4 L/s) |
+| `FLOW-02` (J0 → J1) | 5,0 L/s | 9,1 L/s | la fuite est au bout de ce tuyau |
+| `FLOW-03`, `FLOW-04`, `FLOW-05` | inchangés | inchangés | en aval de la fuite ou sur l'autre branche |
+| `PRES-02` (J1) | 37,42 mH2O | 36,87 mH2O | la plus forte baisse de pression : c'est là que fuit l'eau |
+| `LEVEL-01` | 9,31 m à 24 h | 9,13 m à 24 h | le réservoir se vide plus vite |
+
+Avant 08:00, les valeurs sont celles du régime normal (écart ≤ 0,0001, dû aux arrondis). EPyT-Flow ne calcule les fuites qu'en m³/h : le script convertit le réseau pour la simulation et remet les débits en L/s dans le CSV.
+
+Pour le rejouer avec Docker : `SIM_RESULTS=wg20_fuite_results.csv` dans le `.env`, puis `docker compose down -v` et `docker compose up -d --build`. À la vitesse par défaut, la fuite apparaît 96 s après le démarrage du simulateur.
+
 ## Messages
 
 `measurement_date` est la date **simulée** (UTC, avec `Z`), jamais l'heure réelle. `sequence` vaut le numéro du pas. Une case vide dans le CSV donne `value: null` et `quality: BAD`. En régime normal, tout est `GOOD`.
@@ -59,7 +81,7 @@ docker run --rm -v "$PWD:/w" -w /w python:3.12-slim sh -c "pip install -q pip-to
 
 ## Docker (pour WG-25)
 
-L'image se construit depuis la racine du dépôt. Service à ajouter à `docker-compose.yml` :
+L'image se construit depuis la racine du dépôt. Service du `docker-compose.yml` :
 
 ```yaml
   simulator:
@@ -68,11 +90,15 @@ L'image se construit depuis la racine du dépôt. Service à ajouter à `docker-
       dockerfile: simulator/Dockerfile
     container_name: water-guard-simulator
     restart: unless-stopped
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
     depends_on:
-      - mosquitto
+      mosquitto:
+        condition: service_started
+      ingestion:
+        condition: service_started
 ```
-
-Le service `fake-measurements` (WG-69) devra être retiré une fois l'ingestion (WG-24) branchée, sinon la base reçoit deux sources.
 
 ## Hors POC
 
