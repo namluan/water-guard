@@ -4,7 +4,7 @@ Courbes des 11 capteurs en direct, groupées par grandeur (5 pressions, 5 débit
 
 Deux onglets :
 
-- **Capteurs en direct** (`/`) : une courbe par capteur, mise à jour par WebSocket.
+- **Capteurs en direct** (`/`) : une courbe par capteur, mise à jour par WebSocket. Réglages d'échelle au-dessus des courbes : fenêtre de temps (1 h, 6 h, 12 h, 24 h simulées) et axe vertical (zoom sur les valeurs ou depuis 0). Si le simulateur est relancé, la courbe repart de zéro au lieu de mélanger deux lancements.
 - **Réseau et capteurs** (`/reseau`) : schéma du réseau WG-20 (réservoir, jonctions, canalisations) avec l'emplacement des 11 capteurs et leur dernière valeur (`GET /sensors`, toutes les 2 s).
 
 - Au chargement : historique de chaque capteur (`GET /sensors/{id}/measurements`).

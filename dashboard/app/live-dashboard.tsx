@@ -12,7 +12,17 @@ import { API_URL } from "./config";
 import Header from "./header";
 
 const WS_URL = API_URL.replace(/^http/, "ws");
-const MAX_POINTS = 100; // points gardés par courbe
+const MAX_POINTS = 289; // points gardés par courbe : 24 h simulées au pas de 5 min
+
+// Réglages d'échelle proposés au-dessus des courbes
+// tickHours : écart entre deux graduations de l'axe du temps, calées sur les heures rondes
+const WINDOWS = [
+  { label: "1 h", hours: 1, tickHours: 0.25 },
+  { label: "6 h", hours: 6, tickHours: 1 },
+  { label: "12 h", hours: 12, tickHours: 2 },
+  { label: "24 h", hours: 24, tickHours: 4 },
+];
+type YScale = "zoom" | "zero";
 
 // Les 11 capteurs du réseau WG-20, groupés par grandeur (emplacements : simulation/config/sensors.json).
 // Branche A : T1 → J0 → J1 → J2 ; branche B : J0 → J3 → J4.
@@ -58,6 +68,9 @@ type Measurement = {
   measurement_date: string;
 };
 
+/** Mesure avec sa date en millisecondes, pour placer le point sur un vrai axe de temps. */
+type Point = Measurement & { t: number };
+
 type Status = "connexion" | "en direct" | "perte de connexion";
 
 // Classe CSS de l'indicateur de connexion pour chaque état
@@ -68,29 +81,54 @@ const STATUS_CLASS: Record<Status, string> = {
 };
 
 /** Heure de mesure lisible (temps simulé, UTC), par exemple « 05/01 08:15 ». */
-function formatDate(iso: string): string {
-  const d = new Date(iso);
+/** Étiquette d'une graduation : l'heure seule (« 08:00 »), avec la date à minuit (« 06/01 »). */
+function formatTick(t: number): string {
+  const d = new Date(t);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  if (d.getUTCHours() === 0 && d.getUTCMinutes() === 0) return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}`;
+  return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+}
+
+/** Graduations de l'axe du temps : toutes les `stepHours` heures rondes entre start et end (en ms). */
+function timeTicks(start: number, end: number, stepHours: number): number[] {
+  const step = stepHours * 3600 * 1000;
+  const ticks = [];
+  for (let t = Math.ceil(start / step) * step; t <= end; t += step) ticks.push(t);
+  return ticks;
+}
+
+function formatDate(date: string | number): string {
+  const d = new Date(date);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 }
 
-/** Ajoute une mesure à la fin d'une série en gardant au plus MAX_POINTS points, sans doublon. */
-function append(series: Measurement[], m: Measurement): Measurement[] {
+/** Ajoute une mesure à la fin d'une série, sans doublon, en gardant au plus MAX_POINTS points.
+
+Si la date recule, le simulateur a été relancé depuis le début : la courbe repart de ce point,
+au lieu de mélanger deux lancements qui ont les mêmes dates simulées.
+*/
+function append(series: Point[], m: Measurement): Point[] {
   if (series.some((s) => s.id === m.id)) return series;
-  return [...series, m].slice(-MAX_POINTS);
+  const point = { ...m, t: Date.parse(m.measurement_date) };
+  const last = series.at(-1);
+  if (last && point.t < last.t) return [point];
+  return [...series, point].slice(-MAX_POINTS);
 }
 
 export default function LiveDashboard() {
-  const [data, setData] = useState<Record<string, Measurement[]>>({});
+  const [data, setData] = useState<Record<string, Point[]>>({});
   const [status, setStatus] = useState<Status>("connexion");
+  const [windowHours, setWindowHours] = useState(24);
+  const [yScale, setYScale] = useState<YScale>("zoom");
 
-  // Historique : les dernières mesures de chaque capteur affiché
+  // Historique : les dernières mesures reçues de chaque capteur, dans leur ordre d'arrivée
   useEffect(() => {
     for (const { id } of SENSORS) {
       fetch(`${API_URL}/sensors/${id}/measurements?limit=${MAX_POINTS}`)
         .then((r) => (r.ok ? r.json() : []))
         .then((rows: Measurement[]) =>
-          setData((prev) => ({ ...prev, [id]: rows.reduce((series, m) => append(series, m), prev[id] ?? []) })),
+          setData((prev) => ({ ...prev, [id]: rows.reduce<Point[]>((series, m) => append(series, m), prev[id] ?? []) })),
         )
         .catch(() => setStatus("perte de connexion"));
     }
@@ -135,14 +173,44 @@ export default function LiveDashboard() {
         </div>
       </Header>
 
+      <div className="reglages">
+        <div className="reglage">
+          <span>Fenêtre de temps</span>
+          <div className="choix" role="group" aria-label="Fenêtre de temps affichée">
+            {WINDOWS.map(({ label, hours }) => (
+              <button key={hours} type="button" aria-pressed={windowHours === hours} onClick={() => setWindowHours(hours)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="reglage">
+          <span>Axe vertical</span>
+          <div className="choix" role="group" aria-label="Échelle de l'axe vertical">
+            <button type="button" aria-pressed={yScale === "zoom"} onClick={() => setYScale("zoom")}>
+              Zoom sur les valeurs
+            </button>
+            <button type="button" aria-pressed={yScale === "zero"} onClick={() => setYScale("zero")}>
+              Depuis 0
+            </button>
+          </div>
+        </div>
+        <span className="reglages-note">Heures en temps simulé (UTC) : 1 s réelle = 5 min simulées</span>
+      </div>
+
       <main>
         {GROUPS.map(({ title, color, sensors }) => (
           <section key={title} className="groupe">
             <h2>{title}</h2>
             <div className="grille">
               {sensors.map(({ id, label }) => {
-                const series = data[id] ?? [];
-                const last = series.at(-1);
+                const all = data[id] ?? [];
+                const last = all.at(-1);
+                // Fenêtre de temps : les points des N dernières heures simulées
+                const end = last?.t ?? 0;
+                const start = end - windowHours * 3600 * 1000;
+                const series = all.filter((p) => p.t >= start);
+                const ticks = timeTicks(start, end, WINDOWS.find((w) => w.hours === windowHours)!.tickHours);
                 return (
                   <article key={id} className="carte">
                     <div className="carte-tete">
@@ -161,10 +229,25 @@ export default function LiveDashboard() {
                         <ResponsiveContainer width="100%" height="100%">
                           <LineChart data={series} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
                             <CartesianGrid stroke="#e6ebf0" vertical={false} />
-                            <XAxis dataKey="measurement_date" tickFormatter={formatDate} minTickGap={40} fontSize={12} />
-                            <YAxis domain={["auto", "auto"]} fontSize={12} width={56} />
+                            <XAxis
+                              dataKey="t"
+                              type="number"
+                              scale="time"
+                              domain={[start, end]}
+                              allowDataOverflow
+                              ticks={ticks}
+                              tickFormatter={formatTick}
+                              interval={0}
+                              fontSize={12}
+                            />
+                            <YAxis
+                              domain={yScale === "zero" ? [0, "auto"] : ["auto", "auto"]}
+                              tickFormatter={(v: number) => String(Number(v.toFixed(3)))}
+                              fontSize={12}
+                              width={56}
+                            />
                             <Tooltip
-                              labelFormatter={(v) => `${formatDate(String(v))} UTC (temps simulé)`}
+                              labelFormatter={(v) => `${formatDate(Number(v))} UTC (temps simulé)`}
                               formatter={(v) => [`${Number(v).toFixed(3)} ${last?.unit ?? ""}`, id]}
                             />
                             <Line type="monotone" dataKey="value" stroke={color} strokeWidth={2} dot={false} isAnimationActive={false} />

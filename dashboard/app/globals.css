@@ -92,3 +92,14 @@ code {
 @keyframes flux { to { stroke-dashoffset: -18; } }
 @media (prefers-reduced-motion: reduce) { .flux { animation: none; } }
 @media (max-width: 1100px) { .reseau { grid-template-columns: 1fr; } }
+
+/* Réglages d'échelle des courbes */
+.reglages { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 14px 20px 0; }
+.reglage { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+.choix { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--panel); }
+.choix button { border: 0; border-left: 1px solid var(--line); background: none; padding: 6px 12px; font: inherit; color: var(--text); cursor: pointer; }
+.choix button:first-child { border-left: 0; }
+.choix button:hover { background: #f0f3f6; }
+.choix button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+.choix button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.reglages-note { margin-left: auto; color: var(--muted); font-size: 12px; }
