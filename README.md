@@ -24,6 +24,29 @@ Une seule écriture par valeur, dans tout le projet (simulation, MQTT, base, API
 - **`sequence` :** compteur par capteur, +1 par message, repart à 0 à chaque nouvelle `session`.
 - **Jamais :** bar, mbar, m³/h, `pression`, `good`, `J0` dans un message.
 
+## Lancer le projet
+
+Prérequis : Docker Desktop démarré.
+
+```bash
+cp .env.example .env      # une seule fois, puis choisir un mot de passe dans .env
+docker compose up -d      # démarre toute la chaîne
+docker compose ps         # vérifie que tout est « Up »
+```
+
+Sous Windows PowerShell, remplacer `cp` par `Copy-Item`.
+
+| Service | Rôle | Adresse locale |
+|---|---|---|
+| `mosquitto` | Broker MQTT | `localhost:1883` |
+| `postgres` | Base de données (table `measurements` créée au premier démarrage) | `localhost:5432` |
+| `api` | API FastAPI (voir [docs/api.md](docs/api.md)) | http://localhost:8000/docs |
+| `fake-measurements` | Provisoire : fausses mesures toutes les 10 s, en attendant le simulateur et l'ingestion | — |
+
+Le dashboard Next.js et le simulateur seront ajoutés au `docker-compose.yml` quand leur code sera dans le dépôt. Après une modification du code de l'API : `docker compose up -d --build`.
+
+Arrêter : `docker compose down`. Repartir d'une base vide : `docker compose down -v`.
+
 ## Organisation
 
 - Les tâches sont des tickets du GitHub Project : https://github.com/users/namluan/projects/1
