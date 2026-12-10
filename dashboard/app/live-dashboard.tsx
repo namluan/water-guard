@@ -86,6 +86,13 @@ function formatTick(t: number): string {
   return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 }
 
+/** Heure seule, au même format que les graduations : « 18:20 ». */
+function formatHour(t: number): string {
+  const d = new Date(t);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+}
+
 /** Graduations de l'axe du temps : toutes les `stepHours` heures rondes entre start et end (en ms). */
 function timeTicks(start: number, end: number, stepHours: number): number[] {
   const step = stepHours * 3600 * 1000;
@@ -241,7 +248,7 @@ export default function LiveDashboard() {
                       )}
                     </div>
                     <div className="carte-pied">
-                      {last ? `Dernière mesure : ${formatDate(last.measurement_date)} UTC (temps simulé)` : "Aucune mesure"}
+                      {last ? `Dernière mesure : ${formatHour(last.t)} (temps simulé)` : "Aucune mesure"}
                     </div>
                   </article>
                 );
