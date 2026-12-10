@@ -12,7 +12,7 @@ services:
     volumes:
       - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
 
-  # Base de données : stocke les mesures. La table measurements est créée au premier démarrage (db/init).
+  # Base de données : stocke les mesures. Les tables measurements et rejected_messages sont créées au premier démarrage (db/init).
   postgres:
     image: postgres:16
     container_name: water-guard-postgres
@@ -53,18 +53,40 @@ services:
       timeout: 5s
       retries: 10
 
-  # PROVISOIRE : fausses mesures en attendant le simulateur (WG-22) et l'ingestion (WG-24).
-  fake-measurements:
-    build: ./api
-    container_name: water-guard-fake-measurements
+  # Ingestion : s'abonne au broker, contrôle chaque message et l'écrit en base, ou le refuse (WG-24).
+  # Si le broker n'est pas encore prêt au démarrage, le conteneur s'arrête et Docker le relance.
+  ingestion:
+    build:
+      context: .
+      dockerfile: ingestion/Dockerfile
+    container_name: water-guard-ingestion
     restart: unless-stopped
-    command: ["python", "-m", "scripts.fake_measurements", "--period", "10"]
-    environment: *db-env
-    volumes:
-      - ./db:/db:ro
+    environment:
+      <<: *db-env
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
     depends_on:
       postgres:
         condition: service_healthy
+      mosquitto:
+        condition: service_started
+
+  # Capteurs virtuels : rejouent la simulation WG-20 et publient les mesures en MQTT (WG-22).
+  # Un pas de 5 min simulées par seconde ; à la fin des 24 h, une nouvelle session reprend.
+  simulator:
+    build:
+      context: .
+      dockerfile: simulator/Dockerfile
+    container_name: water-guard-simulator
+    restart: unless-stopped
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+    depends_on:
+      mosquitto:
+        condition: service_started
+      ingestion:
+        condition: service_started
 
   # Dashboard Next.js : courbes des capteurs en direct, via l'API (WG-27).
   dashboard:
@@ -76,9 +98,6 @@ services:
     depends_on:
       api:
         condition: service_healthy
-
-  # À ajouter quand le code existera dans le dépôt :
-  # - simulator : capteurs virtuels qui publient en MQTT (WG-22), dépend de mosquitto
 
 volumes:
   postgres-data:

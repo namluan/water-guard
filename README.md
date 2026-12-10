@@ -39,12 +39,13 @@ Sous Windows PowerShell, remplacer `cp` par `Copy-Item`.
 | Service | Rôle | Adresse locale |
 |---|---|---|
 | `mosquitto` | Broker MQTT | `localhost:1883` |
-| `postgres` | Base de données (table `measurements` créée au premier démarrage) | `localhost:5432` |
+| `postgres` | Base de données (tables `measurements` et `rejected_messages` créées au premier démarrage) | `localhost:5432` |
+| `ingestion` | Abonné MQTT : contrôle chaque message, l'écrit en base ou le refuse (voir [ingestion/ingestion.md](ingestion/ingestion.md)) | — |
+| `simulator` | Capteurs virtuels : rejouent la simulation et publient les mesures en MQTT (voir [simulator/README.md](simulator/README.md)) | — |
 | `api` | API FastAPI (voir [docs/api.md](docs/api.md)) | http://localhost:8000/docs |
 | `dashboard` | Dashboard Next.js : courbes des capteurs en direct | http://localhost:3000 |
-| `fake-measurements` | Provisoire : fausses mesures toutes les 10 s, en attendant le simulateur et l'ingestion | — |
 
-Le simulateur sera ajouté au `docker-compose.yml` quand son code sera dans le dépôt. Après une modification du code de l'API ou du dashboard : `docker compose up -d --build`.
+Après une modification du code (API, dashboard, ingestion, simulateur) : `docker compose up -d --build`.
 
 Arrêter : `docker compose down`. Repartir d'une base vide : `docker compose down -v`.
 

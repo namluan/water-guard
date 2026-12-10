@@ -1,0 +1,5 @@
+# Dépendances directes de l'ingestion. Après modification, régénérer requirements.txt (voir ingestion.md).
+paho-mqtt==2.1.0
+psycopg[binary]==3.2.3
+pydantic==2.9.2
+python-dotenv==1.0.1
