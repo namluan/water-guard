@@ -3,14 +3,14 @@ FROM python:3.12-slim
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1
 COPY simulator/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-COPY simulator/virtual_sensors.py .
-COPY simulation/config/sensors.json data/sensors.json
-COPY simulation/results/wg20_results.csv data/wg20_results.csv
-ENV SENSORS_FILE=/app/data/sensors.json \
-    RESULTS_FILE=/app/data/wg20_results.csv \
-    MQTT_HOST=mosquitto
+# Versions et empreintes figées par requirements.txt, paquets binaires uniquement (aucun script d'installation)
+RUN pip install --no-cache-dir --only-binary :all: --require-hashes -r requirements.txt
+# Même arborescence que le dépôt : le script ne lit que simulation/config et simulation/results
+COPY simulator/virtual_sensors.py simulator/virtual_sensors.py
+COPY simulation/config/sensors.json simulation/config/sensors.json
+COPY simulation/results/wg20_results.csv simulation/results/wg20_results.csv
+ENV MQTT_HOST=mosquitto
 # Le script ne tourne pas en root
 RUN useradd --no-create-home --shell /usr/sbin/nologin app
 USER app
-CMD ["python", "virtual_sensors.py", "--loop"]
+CMD ["python", "simulator/virtual_sensors.py", "--loop"]

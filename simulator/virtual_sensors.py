@@ -15,14 +15,29 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_SENSORS = REPO_ROOT / "simulation" / "config" / "sensors.json"
-DEFAULT_RESULTS = REPO_ROOT / "simulation" / "results" / "wg20_results.csv"
+CONFIG_DIR = REPO_ROOT / "simulation" / "config"
+RESULTS_DIR = REPO_ROOT / "simulation" / "results"
+DEFAULT_SENSORS = CONFIG_DIR / "sensors.json"
+DEFAULT_RESULTS = RESULTS_DIR / "wg20_results.csv"
 DEFAULT_START = "2026-01-05T00:00:00Z"  # date de départ du temps simulé
 
 
 def parse_utc(text: str) -> datetime:
     """Lit une date du type 2026-01-05T00:00:00Z et la renvoie en UTC"""
     return datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+
+
+def data_file(folder: Path, pattern: str, name: str) -> Path:
+    """Fichier de `folder` dont le nom est donné en option (sensors.json, wg20_results.csv...).
+
+    Le chemin est pris dans la liste des fichiers du dossier, jamais dans l'option elle-même :
+    le script ne lit rien en dehors de simulation/config et simulation/results.
+    """
+    files = {path.name: path for path in folder.glob(pattern)}
+    wanted = Path(name).name
+    if wanted not in files:
+        raise SystemExit(f"fichier inconnu '{wanted}' dans {folder.name}, choisir parmi : {', '.join(sorted(files))}")
+    return files[wanted]
 
 
 def load_sensors(path: Path) -> tuple[list[dict], int]:
@@ -62,6 +77,15 @@ def topic_for(env: str, sensor_id: str) -> str:
     return f"v1/{env}/telemetry/{sensor_id}"
 
 
+def session_start(start: datetime, index: int, n_steps: int, interval: int) -> datetime:
+    """Date de départ de la session n° `index` (0, 1, 2...) avec --loop.
+
+    Chaque session reprend là où la précédente s'est arrêtée : le temps simulé ne revient
+    jamais en arrière, sinon l'historique trié par date mélangerait deux sessions.
+    """
+    return start + timedelta(seconds=index * n_steps * interval)
+
+
 def connect(host: str, port: int, attempts: int = 30):
     """Se connecte au broker, en réessayant : dans Docker, Mosquitto peut démarrer après nous."""
     import paho.mqtt.client as mqtt
@@ -78,37 +102,51 @@ def connect(host: str, port: int, attempts: int = 30):
     raise SystemExit(f"Impossible de joindre le broker {host}:{port}")
 
 
+def publish_step(client, env: str, messages: list[dict]) -> None:
+    """Publie les messages d'un pas (QoS 1) et attend leur envoi ; sans broker, les affiche."""
+    pending = []
+    for message in messages:
+        topic = topic_for(env, message["sensor_id"])
+        payload = json.dumps(message)
+        if client is None:
+            print(topic, payload)
+        else:
+            pending.append(client.publish(topic, payload, qos=1, retain=False))
+    for info in pending:
+        info.wait_for_publish(timeout=10)
+
+
+def run_session(client, args: argparse.Namespace, sensors: list[dict], rows: list[dict], start: datetime, interval: int) -> None:
+    """Rejoue une session : une nouvelle session (UUID), la séquence repart à 0."""
+    n_steps = len(rows)
+    delay = interval / args.speed  # secondes réelles entre deux pas
+    session = str(uuid.uuid4())
+    print(f"Session {session} : {n_steps} pas, {len(sensors)} capteurs, 1 pas toutes les {delay:g} s")
+    next_tick = time.monotonic()
+    for step, row in enumerate(rows):
+        messages = [build_message(s, row[s["sensor_id"]], step, session, start, interval) for s in sensors]
+        publish_step(client, args.env, messages)
+        print(f"pas {step + 1}/{n_steps} : {len(messages)} messages ({messages[-1]['measurement_date']})")
+        next_tick += delay  # horloge fixe : pas de dérive cumulée
+        time.sleep(max(0.0, next_tick - time.monotonic()))
+
+
 def replay(args: argparse.Namespace) -> None:
     """Rejoue les résultats pas à pas, à la vitesse demandée, puis s'arrête (ou recommence)."""
-    sensors, interval = load_sensors(Path(args.sensors))
-    rows = load_results(Path(args.results))
+    sensors, interval = load_sensors(data_file(CONFIG_DIR, "*.json", args.sensors))
+    rows = load_results(data_file(RESULTS_DIR, "*.csv", args.results))
+    if args.steps is not None:
+        rows = rows[: args.steps]
     start = parse_utc(args.start)
-    delay = interval / args.speed  # secondes réelles entre deux pas
-    n_steps = len(rows) if args.steps is None else min(args.steps, len(rows))
     client = None if args.dry_run else connect(args.host, args.port)
 
     try:
+        index = 0
         while True:
-            session = str(uuid.uuid4())  # nouvelle session = la séquence repart à 0
-            print(f"Session {session} : {n_steps} pas, {len(sensors)} capteurs, 1 pas toutes les {delay:g} s")
-            next_tick = time.monotonic()
-            for step in range(n_steps):
-                pending = []
-                for sensor in sensors:
-                    message = build_message(sensor, rows[step][sensor["sensor_id"]], step, session, start, interval)
-                    payload = json.dumps(message)
-                    topic = topic_for(args.env, sensor["sensor_id"])
-                    if client is None:
-                        print(topic, payload)
-                    else:
-                        pending.append(client.publish(topic, payload, qos=1, retain=False))
-                for info in pending:
-                    info.wait_for_publish(timeout=10)
-                print(f"pas {step + 1}/{n_steps} : {len(sensors)} messages ({message['measurement_date']})")
-                next_tick += delay  # horloge fixe : pas de dérive cumulée
-                time.sleep(max(0.0, next_tick - time.monotonic()))
+            run_session(client, args, sensors, rows, session_start(start, index, len(rows), interval), interval)
             if not args.loop:
                 break
+            index += 1
     except KeyboardInterrupt:
         print("Arrêt.")
     finally:
@@ -126,13 +164,13 @@ def parse_args() -> argparse.Namespace:
         "--speed",
         type=float,
         default=float(os.getenv("REPLAY_SPEED", "300")),
-        help="vitesse de rejeu : 300 = 1 s réelle par pas de 5 min simulées (défaut), 1 = temps réel",
+        help="vitesse de rejeu : 300 = 1 s réelle par pas de 5 min simulées (défaut), 30 = 10 s (spec WG-14), 1 = temps réel",
     )
     parser.add_argument("--start", default=os.getenv("SIM_START", DEFAULT_START), help="date de départ du temps simulé (UTC, avec Z)")
-    parser.add_argument("--sensors", default=os.getenv("SENSORS_FILE", str(DEFAULT_SENSORS)), help="fichier sensors.json")
-    parser.add_argument("--results", default=os.getenv("RESULTS_FILE", str(DEFAULT_RESULTS)), help="CSV des résultats de simulation")
+    parser.add_argument("--sensors", default=DEFAULT_SENSORS.name, help="nom d'un fichier de simulation/config (défaut : sensors.json)")
+    parser.add_argument("--results", default=DEFAULT_RESULTS.name, help="nom d'un CSV de simulation/results (défaut : wg20_results.csv)")
     parser.add_argument("--steps", type=int, default=None, help="nombre de pas à rejouer (défaut : tous)")
-    parser.add_argument("--loop", action="store_true", help="recommence avec une nouvelle session à la fin")
+    parser.add_argument("--loop", action="store_true", help="recommence avec une nouvelle session à la fin, le temps simulé continue")
     parser.add_argument("--dry-run", action="store_true", help="affiche les messages sans se connecter au broker")
     return parser.parse_args()
 

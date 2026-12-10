@@ -91,3 +91,22 @@ def test_total_de_messages_3179():
 
 def test_topic_de_telemetrie():
     assert vs.topic_for("dev", "PRES-01") == "v1/dev/telemetry/PRES-01"
+
+
+def test_en_boucle_le_temps_simule_continue():
+    # La session 2 reprend après la dernière date de la session 1, jamais au 05/01 à 00:00
+    n_steps = len(ROWS)
+    first = vs.session_start(START, 0, n_steps, INTERVAL)
+    second = vs.session_start(START, 1, n_steps, INTERVAL)
+    last_of_first = first + vs.timedelta(seconds=(n_steps - 1) * INTERVAL)
+    assert first == START
+    assert second > last_of_first
+    assert second - last_of_first == vs.timedelta(seconds=INTERVAL)
+
+
+def test_seuls_les_fichiers_des_dossiers_de_simulation_sont_lus():
+    assert vs.data_file(vs.CONFIG_DIR, "*.json", "sensors.json") == vs.DEFAULT_SENSORS
+    # un chemin vers un autre dossier est ramené à son nom de fichier, puis refusé s'il n'y est pas
+    assert vs.data_file(vs.RESULTS_DIR, "*.csv", "../../simulation/results/wg20_results.csv") == vs.DEFAULT_RESULTS
+    with pytest.raises(SystemExit):
+        vs.data_file(vs.CONFIG_DIR, "*.json", "../../.env")

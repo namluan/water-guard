@@ -23,11 +23,17 @@ python simulator/virtual_sensors.py --loop                # recommence avec une 
 |---|---|---|---|
 | `--host`, `--port` | `MQTT_HOST`, `MQTT_PORT` | `localhost`, `1883` | Broker |
 | `--env` | `MQTT_ENV` | `dev` | `dev` ou `prod` dans le topic |
-| `--speed` | `REPLAY_SPEED` | `300` | 300 = 1 s réelle par pas de 5 min ; 1 = temps réel |
+| `--speed` | `REPLAY_SPEED` | `300` | 300 = 1 s réelle par pas de 5 min ; 30 = 10 s (période de la spec WG-14) ; 1 = temps réel |
 | `--start` | `SIM_START` | `2026-01-05T00:00:00Z` | Date de départ du temps simulé |
 | `--steps` | — | tous | Nombre de pas à rejouer |
+| `--sensors` | — | `sensors.json` | Nom d'un fichier de `simulation/config` |
+| `--results` | — | `wg20_results.csv` | Nom d'un CSV de `simulation/results` |
 
-Une session dure 289 pas, soit 289 s à la vitesse par défaut. Avec `--loop`, une nouvelle session (nouvel UUID, `sequence` à 0) démarre à la fin.
+`--sensors` et `--results` prennent un **nom de fichier**, pas un chemin : le script ne lit rien en dehors de `simulation/config` et `simulation/results`.
+
+Une session dure 289 pas, soit 289 s à la vitesse par défaut. Avec `--loop`, une nouvelle session (nouvel UUID, `sequence` à 0) démarre à la fin. Le temps simulé continue : la session 2 commence 5 min après la dernière mesure de la session 1 (06/01 00:05), jamais à nouveau au 05/01 00:00, pour que l'historique trié par date ne mélange pas deux sessions.
+
+**Écart avec la spec WG-14 (choix pour la démo).** La spec prévoit une publication toutes les 10 s avec ±10 % de décalage aléatoire. Par défaut, le simulateur publie un pas par seconde (`--speed 300`), tous les capteurs ensemble et sans décalage, pour que les courbes bougent pendant la démo. `--speed 30` donne la période de 10 s de la spec.
 
 ## Messages
 
@@ -41,6 +47,15 @@ python -m pytest simulator/tests
 ```
 
 Ils vérifient les unités, les noms, la qualité, les dates, la séquence, et l'absence des écritures interdites (`bar`, `pression`, `good`, `J0`…).
+
+## Dépendances
+
+- `requirements.in` : dépendance directe (`paho-mqtt`).
+- `requirements.txt` : versions et empreintes figées, utilisé par l'image Docker (`pip install --only-binary :all: --require-hashes`). Après une modification de `requirements.in`, le régénérer depuis `simulator/` :
+
+```bash
+docker run --rm -v "$PWD:/w" -w /w python:3.12-slim sh -c "pip install -q pip-tools && pip-compile --generate-hashes --strip-extras --no-header --output-file requirements.txt requirements.in"
+```
 
 ## Docker (pour WG-25)
 
