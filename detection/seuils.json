@@ -1,0 +1,10 @@
+{
+  "consecutive_steps": 2,
+  "flow_max": {
+    "FLOW-01": 12.0,
+    "FLOW-02": 6.0,
+    "FLOW-03": 3.6,
+    "FLOW-04": 6.0,
+    "FLOW-05": 3.6
+  }
+}
