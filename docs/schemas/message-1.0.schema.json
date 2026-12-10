@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.internal/water-guard/schemas/sensor-message-1.0.schema.json",
   "title": "WATER-GUARD Sensor Measurement",
-  "description": "Contrat MQTT v1 d'un message de mesure capteur",
+  "description": "Contrat MQTT v1 d'un message de mesure capteur (valeurs : README, « Conventions de valeurs »)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -23,25 +23,26 @@
     },
     "sensor_id": {
       "type": "string",
-      "minLength": 1,
-      "maxLength": 32,
-      "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$"
+      "enum": [
+        "PRES-01", "PRES-02", "PRES-03", "PRES-04", "PRES-05",
+        "FLOW-01", "FLOW-02", "FLOW-03", "FLOW-04", "FLOW-05",
+        "LEVEL-01"
+      ]
     },
     "quantity": {
       "type": "string",
-      "enum": ["pression", "flow", "level"]
+      "enum": ["pressure", "flow", "level"]
     },
     "value": {
       "type": ["number", "null"]
     },
     "unit": {
       "type": "string",
-      "minLength": 1,
-      "maxLength": 8
+      "enum": ["mH2O", "L/s", "m"]
     },
     "quality": {
       "type": "string",
-      "enum": ["Good", "UNCERTAIN", "BAD"]
+      "enum": ["GOOD", "UNCERTAIN", "BAD"]
     },
     "sequence": {
       "type": "integer",
@@ -54,7 +55,8 @@
     },
     "measurement_date": {
       "type": "string",
-      "format": "date-time"
+      "format": "date-time",
+      "pattern": "Z$"
     }
   },
   "allOf": [
@@ -63,20 +65,20 @@
       "then": { "properties": { "value": { "type": "null" } } }
     },
     {
-      "if": { "properties": { "quality": { "enum": ["Good", "UNCERTAIN"] } }, "required": ["quality"] },
+      "if": { "properties": { "quality": { "enum": ["GOOD", "UNCERTAIN"] } }, "required": ["quality"] },
       "then": { "properties": { "value": { "type": "number" } } }
     },
     {
-      "if": { "properties": { "quantity": { "const": "pression" } }, "required": ["quantity"] },
-      "then": { "properties": { "unit": { "enum": ["bar", "mbar"] } } }
+      "if": { "properties": { "quantity": { "const": "pressure" } }, "required": ["quantity"] },
+      "then": { "properties": { "unit": { "const": "mH2O" } } }
     },
     {
       "if": { "properties": { "quantity": { "const": "flow" } }, "required": ["quantity"] },
-      "then": { "properties": { "unit": { "enum": ["m3/h", "L/s"] } } }
+      "then": { "properties": { "unit": { "const": "L/s" } } }
     },
     {
       "if": { "properties": { "quantity": { "const": "level" } }, "required": ["quantity"] },
-      "then": { "properties": { "unit": { "enum": ["m", "cm"] } } }
+      "then": { "properties": { "unit": { "const": "m" } } }
     }
   ]
 }
