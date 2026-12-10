@@ -32,7 +32,7 @@ docker run --rm -v "$PWD:/w" -w /w python:3.12-slim sh -c "pip install -q pip-to
 |---|---|
 | `GET /health` | L'API et la base répondent |
 | `GET /sensors` | Les 11 capteurs, avec leur dernière valeur |
-| `GET /sensors/{sensor_id}/measurements?limit=100` | Dernières mesures d'un capteur, de la plus ancienne à la plus récente |
+| `GET /sensors/{sensor_id}/measurements?limit=100` | Dernières mesures reçues d'un capteur, dans l'ordre d'arrivée (pas par date simulée : deux lancements du simulateur ne se mélangent pas) |
 | `WS /ws/measurements` | Chaque nouvelle mesure, en direct. Filtre optionnel : `?sensors=PRES-01,FLOW-01` |
 
 Une mesure a les champs du README (« Conventions de valeurs ») plus son `id` en base.

@@ -164,7 +164,7 @@ async def list_sensors() -> list[Sensor]:
     """
     rows = await app.state.pool.fetch(
         """SELECT DISTINCT ON (sensor_id) sensor_id, value, measurement_date
-           FROM measurements ORDER BY sensor_id, measurement_date DESC"""
+           FROM measurements ORDER BY sensor_id, id DESC"""
     )
     last = {r["sensor_id"]: r for r in rows}
     return [
@@ -182,14 +182,17 @@ async def list_sensors() -> list[Sensor]:
 @app.get(
     "/sensors/{sensor_id}/measurements",
     tags=["Capteurs"],
-    summary="Dernières mesures d'un capteur",
+    summary="Dernières mesures reçues d'un capteur",
     responses={404: {"description": "Capteur inconnu (pas dans le catalogue du README)"}},
 )
 async def sensor_measurements(
     sensor_id: str,
     limit: Annotated[int, Query(ge=1, le=2000, description="Nombre de mesures à renvoyer (1 à 2000)")] = 100,
 ) -> list[Measurement]:
-    """Renvoie les `limit` dernières mesures du capteur, de la plus ancienne à la plus récente.
+    """Renvoie les `limit` dernières mesures reçues du capteur, dans leur ordre d'arrivée.
+
+    L'ordre d'arrivée (id en base), et non la date de mesure : si le simulateur est relancé, ses
+    dates simulées repartent du début, et un tri par date mélangerait les deux lancements.
 
     C'est l'historique que le dashboard dessine au chargement d'une courbe, avant
     d'ajouter les points reçus par le WebSocket. Un nom qui n'est pas un `sensor_id`
@@ -199,11 +202,11 @@ async def sensor_measurements(
         raise HTTPException(status_code=404, detail=f"Capteur inconnu : {sensor_id}")
     rows = await app.state.pool.fetch(
         f"""SELECT {COLUMNS} FROM measurements WHERE sensor_id = $1
-            ORDER BY measurement_date DESC LIMIT $2""",
+            ORDER BY id DESC LIMIT $2""",
         sensor_id,
         limit,
     )
-    return [Measurement(**dict(r)) for r in reversed(rows)]  # du plus ancien au plus récent
+    return [Measurement(**dict(r)) for r in reversed(rows)]  # de la plus ancienne reçue à la plus récente
 
 
 @app.websocket("/ws/measurements")
