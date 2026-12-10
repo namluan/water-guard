@@ -4,7 +4,7 @@ Lit les mesures dans PostgreSQL et les sert au dashboard Next.js, en REST et en 
 
 ## Lancer en local
 
-Prérequis : PostgreSQL démarré (`docker compose up -d` à la racine) et le `.env` rempli. L'API lit le `.env` de la racine.
+Prérequis : la chaîne démarrée (`docker compose up -d` à la racine, qui remplit la base via le simulateur et l'ingestion) et le `.env` rempli. L'API lit le `.env` de la racine.
 
 ```bash
 cd api
@@ -12,8 +12,7 @@ python -m venv .venv
 .venv\Scripts\activate            # Windows ; sous Linux/Mac : source .venv/bin/activate
 pip install -r requirements.in
 
-python -m scripts.fake_measurements --period 2   # terminal 1 : fausses mesures
-uvicorn app.main:app --reload --port 8000        # terminal 2 : l'API
+uvicorn app.main:app --reload --port 8000
 ```
 
 Documentation interactive : http://localhost:8000/docs
@@ -38,8 +37,8 @@ docker run --rm -v "$PWD:/w" -w /w python:3.12-slim sh -c "pip install -q pip-to
 
 Une mesure a les champs du README (« Conventions de valeurs ») plus son `id` en base.
 
-## Table `measurements` (provisoire)
+## Table `measurements`
 
 Définie dans [`db/init/001_measurements.sql`](../db/init/001_measurements.sql) : une colonne par champ du message, plus `received_at`. La base refuse une mesure `BAD` avec une valeur, une grandeur ou une unité hors convention, et un message en double (`session`, `sensor_id`, `sequence`).
 
-À confirmer avec l'ingestion (WG-24) : c'est elle qui écrira dans cette table. Le script `scripts/fake_measurements.py` la remplit en attendant ; il sera supprimé quand l'ingestion fonctionnera.
+C'est l'ingestion (WG-24) qui écrit dans cette table, à partir des messages MQTT du simulateur (WG-22).

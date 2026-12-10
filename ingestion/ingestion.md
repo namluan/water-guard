@@ -20,16 +20,34 @@ For every message, it:
 docker compose up -d
 ```
 
-## Install the dependencies
+The `ingestion` service of `docker-compose.yml` starts the subscriber with the rest of the chain. Its logs:
+
+```bash
+docker compose logs -f ingestion
+```
+
+## Install the dependencies (test tools and local run)
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## Start the subscriber
+## Start the subscriber outside Docker (development)
+
+Stop the container first, so that only one subscriber writes in the database:
 
 ```bash
+docker compose stop ingestion
 python -m ingestion.subscriber
+```
+
+## Docker image dependencies
+
+- `ingestion/requirements.in`: direct dependencies of the image.
+- `ingestion/requirements.txt`: pinned versions and hashes, installed with `--only-binary :all: --require-hashes`. After changing `requirements.in`, regenerate it from `ingestion/`:
+
+```bash
+docker run --rm -v "$PWD:/w" -w /w python:3.12-slim sh -c "pip install -q pip-tools && pip-compile --generate-hashes --strip-extras --no-header --output-file requirements.txt requirements.in"
 ```
 
 ## Publish test measurements

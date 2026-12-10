@@ -1,0 +1,11 @@
+# Images construites depuis la racine (ingestion, simulator) : seuls les fichiers dont elles ont besoin
+**
+!schemas/
+!ingestion/
+!db/init/
+!simulator/requirements.txt
+!simulator/virtual_sensors.py
+!simulation/config/sensors.json
+!simulation/results/wg20_results.csv
+**/__pycache__/
+**/*.pyc

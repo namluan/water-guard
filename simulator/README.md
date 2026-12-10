@@ -59,7 +59,7 @@ docker run --rm -v "$PWD:/w" -w /w python:3.12-slim sh -c "pip install -q pip-to
 
 ## Docker (pour WG-25)
 
-L'image se construit depuis la racine du dépôt. Service à ajouter à `docker-compose.yml` :
+L'image se construit depuis la racine du dépôt. Service du `docker-compose.yml` :
 
 ```yaml
   simulator:
@@ -68,11 +68,15 @@ L'image se construit depuis la racine du dépôt. Service à ajouter à `docker-
       dockerfile: simulator/Dockerfile
     container_name: water-guard-simulator
     restart: unless-stopped
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
     depends_on:
-      - mosquitto
+      mosquitto:
+        condition: service_started
+      ingestion:
+        condition: service_started
 ```
-
-Le service `fake-measurements` (WG-69) devra être retiré une fois l'ingestion (WG-24) branchée, sinon la base reçoit deux sources.
 
 ## Hors POC
 
