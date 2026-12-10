@@ -63,3 +63,54 @@ Prochaines étapes
 WG-20 : placement et documentation des capteurs virtuels de pression, de débit et de niveau.
 
 WG-21 : simulation du régime normal sur sept jours avec variation de la demande et bruit de mesure paramétrable.
+
+
+
+## WG-20 — Modélisation hydraulique et capteurs virtuels
+
+### Objectif
+
+Construire un réseau hydraulique fictif équipé de capteurs virtuels de pression, de débit et de niveau.
+
+### Fichiers
+
+| Fichier | Description |
+|---|---|
+| `networks/wg20_network.inp` | Modèle hydraulique EPANET |
+| `notebooks/WG20_network_sensors.ipynb` | Simulation, visualisation et tests |
+| `config/sensors.json` | Catalogue des capteurs virtuels |
+| `docs/network_model.md` | Documentation des paramètres hydrauliques |
+
+### Caractéristiques du réseau
+
+- 1 réservoir de stockage cylindrique.
+- 2 branches de distribution.
+- 5 jonctions.
+- 5 canalisations.
+- 5 capteurs de pression.
+- 5 capteurs de débit.
+- 1 capteur de niveau.
+- Intervalle d'échantillonnage : 300 secondes.
+
+### Exécution
+
+Ouvrir le notebook `WG20_network_sensors.ipynb` dans VS Code, sélectionner l'environnement Python 3.11 et exécuter toutes les cellules.
+
+### Résultats obtenus
+
+- Simulation hydraulique sur 24 heures.
+- 289 instants de mesure par capteur.
+- 3 179 valeurs produites.
+- Débit principal constant de 10 L/s.
+- Niveau initial du réservoir : 10 m.
+- Niveau final du réservoir : 9,312 m.
+- Visualisation des trois grandeurs hydrauliques.
+- Représentation graphique du réseau et des capteurs.
+
+### Limites actuelles
+
+Le réservoir n'est pas réalimenté et la consommation reste constante. Les dimensions du réseau sont des hypothèses de simulation.
+
+### Prochaine étape
+
+WG-21 : simulation de sept jours de fonctionnement normal avec variations journalières de consommation et bruit de mesure paramétrable.
