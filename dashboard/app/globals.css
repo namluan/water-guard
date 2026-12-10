@@ -49,16 +49,19 @@ code {
 
 .grille {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
   gap: 16px;
-  padding: 16px 20px;
 }
 
+.groupe { padding: 16px 20px 0; }
+.groupe:last-child { padding-bottom: 20px; }
+.groupe h2 { margin: 0 0 10px; font-size: 15px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+
 .carte { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; }
-.carte-tete { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.carte-tete { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
 .libelle { margin-left: 10px; color: var(--muted); }
-.valeur { font-size: 22px; font-weight: 600; }
+.valeur { font-size: 22px; font-weight: 600; white-space: nowrap; }
 .valeur small { font-size: 13px; color: var(--muted); font-weight: 400; }
-.courbe { height: 260px; padding: 12px 8px 4px 0; }
+.courbe { height: 200px; padding: 12px 8px 4px 0; }
 .vide { text-align: center; color: var(--muted); margin-top: 100px; }
 .carte-pied { padding: 8px 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }

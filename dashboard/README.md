@@ -1,6 +1,6 @@
 # Dashboard Next.js (WG-27)
 
-Courbes de 3 capteurs en direct (`PRES-01`, `FLOW-01`, `LEVEL-01`), lues uniquement via l'API FastAPI ([docs/api.md](../docs/api.md)).
+Courbes des 11 capteurs en direct, groupées par grandeur (5 pressions, 5 débits, 1 niveau), lues uniquement via l'API FastAPI ([docs/api.md](../docs/api.md)). Les emplacements viennent de `simulation/config/sensors.json` (WG-20).
 
 - Au chargement : historique de chaque capteur (`GET /sensors/{id}/measurements`).
 - Ensuite : chaque nouvelle mesure arrive par le WebSocket `/ws/measurements` et s'ajoute à la courbe.
