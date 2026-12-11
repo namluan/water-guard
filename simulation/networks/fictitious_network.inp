@@ -1,0 +1,47 @@
+[TITLE]
+WATER-GUARD - Fictitious water network - WG-13
+
+[JUNCTIONS]
+;ID    Elevation    Demand    Pattern
+ J0    10           0
+ J1    12           2
+ J2    15           3
+ J3    11           2
+ J4    14           3
+
+[RESERVOIRS]
+;ID    Head
+ R1    50
+
+[PIPES]
+;ID  Node1 Node2 Length Diameter Roughness MinorLoss Status
+ P0  R1    J0    200    200      130       0         Open
+ P1  J0    J1    300    150      130       0         Open
+ P2  J1    J2    250    100      130       0         Open
+ P3  J0    J3    300    150      130       0         Open
+ P4  J3    J4    250    100      130       0         Open
+
+[OPTIONS]
+ Units LPS
+ Headloss H-W
+ Demand Model DDA
+
+[TIMES]
+ Duration 24:00
+ Hydraulic Timestep 0:05
+ Report Timestep 0:05
+ Report Start 0:00
+
+[REPORT]
+ Status Yes
+ Summary Yes
+
+[COORDINATES]
+ R1    0      200
+ J0    0      100
+ J1   -100    0
+ J2   -100   -100
+ J3    100    0
+ J4    100   -100
+
+[END]

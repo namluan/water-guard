@@ -1,0 +1,73 @@
+{
+  "network_id": "WG20",
+  "network_file": "networks/wg20_network.inp",
+  "sampling_interval_seconds": 300,
+  "sensors": [
+    {
+      "sensor_id": "PRES-01",
+      "quantity": "pressure",
+      "location": "J0",
+      "unit": "mH2O"
+    },
+    {
+      "sensor_id": "PRES-02",
+      "quantity": "pressure",
+      "location": "J1",
+      "unit": "mH2O"
+    },
+    {
+      "sensor_id": "PRES-03",
+      "quantity": "pressure",
+      "location": "J2",
+      "unit": "mH2O"
+    },
+    {
+      "sensor_id": "PRES-04",
+      "quantity": "pressure",
+      "location": "J3",
+      "unit": "mH2O"
+    },
+    {
+      "sensor_id": "PRES-05",
+      "quantity": "pressure",
+      "location": "J4",
+      "unit": "mH2O"
+    },
+    {
+      "sensor_id": "FLOW-01",
+      "quantity": "flow",
+      "location": "P0",
+      "unit": "L/s"
+    },
+    {
+      "sensor_id": "FLOW-02",
+      "quantity": "flow",
+      "location": "P1",
+      "unit": "L/s"
+    },
+    {
+      "sensor_id": "FLOW-03",
+      "quantity": "flow",
+      "location": "P2",
+      "unit": "L/s"
+    },
+    {
+      "sensor_id": "FLOW-04",
+      "quantity": "flow",
+      "location": "P3",
+      "unit": "L/s"
+    },
+    {
+      "sensor_id": "FLOW-05",
+      "quantity": "flow",
+      "location": "P4",
+      "unit": "L/s"
+    },
+    {
+      "sensor_id": "LEVEL-01",
+      "quantity": "level",
+      "location": "T1",
+      "unit": "m"
+    }
+  ]
+}
