@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0",
+  "scenario_id": "dev-0001",
+  "seed": 1001,
+  "anomaly_type": "fuite_brutale",
+  "sensor_ids": ["FLOW-01", "FLOW-02", "PRES-02", "PRES-03"],
+  "start_step": 96,
+  "duration_steps": 192,
+  "label": "fuite"
+}
