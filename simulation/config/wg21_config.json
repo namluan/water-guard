@@ -1,0 +1,33 @@
+{
+    "scenario_id": "WG21-NORMAL",
+    "seed": 42,
+    "noise": {
+        "enabled": true,
+        "distribution": "gaussian",
+        "pressure": {
+            "mean": 0.0,
+            "std": 0.1
+        },
+        "flow": {
+            "mean": 0.0,
+            "std": 0.05
+        },
+        "level": {
+            "mean": 0.0,
+            "std": 0.01
+        }
+    },
+    "normal_bounds": {
+        "PRES-01": {"min": 34, "max": 41},
+        "PRES-02": {"min": 31, "max": 39},
+        "PRES-03": {"min": 26, "max": 36},
+        "PRES-04": {"min": 32, "max": 40},
+        "PRES-05": {"min": 27, "max": 37},
+        "FLOW-01": {"min": 2.7, "max": 18.3},
+        "FLOW-02": {"min": 1.2, "max": 9.3},
+        "FLOW-03": {"min": 0.6, "max": 5.7},
+        "FLOW-04": {"min": 1.2, "max": 9.3},
+        "FLOW-05": {"min": 0.6, "max": 5.7},
+        "LEVEL-01": {"min": 5.0, "max": 10.1}
+    }
+}
